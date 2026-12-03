@@ -942,7 +942,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       </div>
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(virgülle ayır: A5406, B5406)</span></label>
-        <input type="text" id="sb-refs" placeholder="A5406, B5406" autocomplete="off">
+        <input type="text" id="sb-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchFlightData();}">
       </div>
       <button class="btn btn-outline" id="fw-getir-btn" onclick="fetchFlightData()" style="margin-top:4px;">
         🔄 Flight Watch'tan Getir
@@ -969,7 +969,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="dl-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <input type="text" id="dl-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('dalaman');}" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('dalaman')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="dl-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
@@ -1012,7 +1012,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="iz-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <input type="text" id="iz-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('izmir');}" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('izmir')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="iz-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
@@ -1047,7 +1047,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="lt-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <input type="text" id="lt-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('ltfm');}" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('ltfm')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="lt-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UATR OPS — Kurulum</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0f0f0f; --surface:#1a1a1a; --border:#2e2e2e; --accent:#c8a96e;
+          --text:#e8e4de; --text-muted:#7a7570; --danger:#c0392b; --success:#27ae60; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Barlow',sans-serif;
+         min-height:100vh; display:flex; flex-direction:column; }
+  body:not(.uatr-hazir) > *:not(#uatr-bekle) { visibility:hidden; }
+  #uatr-bekle { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:#0f0f0f; color:var(--text-muted); z-index:999999;
+    font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:1.5px; }
+  body.uatr-hazir #uatr-bekle { display:none; }
+
+  #uatr-bar { display:flex; align-items:center; gap:22px; padding:10px 26px;
+    background:var(--surface); border-bottom:1px solid var(--border); flex-shrink:0; }
+  .ub-logo { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.3rem;
+    letter-spacing:1px; color:var(--accent); text-decoration:none; }
+  .ub-logo span { color:var(--text-muted); margin-left:5px; font-weight:600; }
+  .ub-nav { display:flex; gap:6px; flex:1; }
+  .ub-nav a { padding:6px 15px; border-radius:7px; text-decoration:none; color:var(--text-muted);
+    font-size:.88rem; border:1px solid transparent; }
+  .ub-nav a:hover { color:var(--accent); border-color:var(--border); }
+  .ub-sag { display:flex; align-items:center; gap:12px; }
+  .ub-mail { font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:var(--text-muted); }
+  .ub-cikis { background:none; border:1px solid var(--border); border-radius:6px;
+    color:var(--text-muted); font-size:.78rem; padding:5px 12px; cursor:pointer; }
+
+  main { flex:1; display:flex; justify-content:center; padding:34px 20px; }
+  .kutu { width:100%; max-width:620px; }
+  h1 { font-family:'Barlow Condensed',sans-serif; font-size:1.7rem; color:var(--accent);
+       letter-spacing:.5px; margin-bottom:6px; }
+  .alt { color:var(--text-muted); font-size:.88rem; line-height:1.55; margin-bottom:26px; }
+  .bolum { background:var(--surface); border:1px solid var(--border); border-radius:12px;
+           padding:22px; margin-bottom:18px; }
+  .bolum h2 { font-family:'IBM Plex Mono',monospace; font-size:.7rem; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  label { display:block; font-family:'IBM Plex Mono',monospace; font-size:.66rem;
+    letter-spacing:.6px; color:var(--accent); text-transform:uppercase; margin-bottom:6px; }
+  input[type=text], input[type=file] { width:100%; padding:10px 12px; background:var(--bg);
+    border:1px solid var(--border); border-radius:8px; color:var(--text);
+    font-family:'Barlow',sans-serif; font-size:.9rem; outline:none; }
+  input[type=text]:focus { border-color:var(--accent); }
+  .ipucu { color:var(--text-muted); font-size:.78rem; margin-top:6px; line-height:1.5; }
+  .onizleme { margin-top:14px; display:none; }
+  .onizleme img { max-width:190px; border:1px solid var(--border); border-radius:6px; background:#fff; }
+  .durum { font-family:'IBM Plex Mono',monospace; font-size:.72rem; margin-top:10px; }
+  .durum.var { color:var(--success); } .durum.yok { color:var(--text-muted); }
+  .kaydet { width:100%; padding:13px; background:var(--accent); border:none; border-radius:9px;
+    color:#1a1200; font-family:'Barlow',sans-serif; font-size:.98rem; font-weight:600; cursor:pointer; }
+  .kaydet:hover { background:#d4b97a; } .kaydet:disabled { opacity:.55; cursor:default; }
+  .mesaj { margin-top:16px; padding:12px 14px; border-radius:9px; font-size:.85rem;
+    line-height:1.5; display:none; }
+  .mesaj.goster { display:block; }
+  .mesaj.ok  { background:rgba(39,174,96,.14); border:1px solid var(--success); color:#7fd6a0; }
+  .mesaj.err { background:rgba(192,57,43,.14); border:1px solid var(--danger); color:#ff8a7a; }
+</style>
+</head>
+<body>
+<div id="uatr-bekle">YÜKLENİYOR…</div>
+
+<main>
+  <div class="kutu">
+    <h1>Kurulum</h1>
+    <p class="alt">Antetli kağıt ve Apps Script adresi burada saklanır — program dosyalarının
+      içinde değil. Böylece siteyi indiren ama giriş yapamayan biri bunlara ulaşamaz.
+      Bu sayfayı yalnızca yönetici kullanabilir.</p>
+
+    <div class="bolum">
+      <h2>Antetli Kağıt</h2>
+      <label for="k-antet">Görsel dosyası seçin (JPG veya PNG)</label>
+      <input type="file" id="k-antet" accept="image/jpeg,image/png">
+      <div class="ipucu">Dosyayı seçtiğinizde otomatik olarak hazırlanır; elle kopyalama yapmanız gerekmez.</div>
+      <div class="onizleme" id="k-onizleme"><img id="k-img" alt=""></div>
+      <div class="durum yok" id="k-antet-durum">kayıtlı antet: kontrol ediliyor…</div>
+    </div>
+
+    <div class="bolum">
+      <h2>Apps Script Adresi</h2>
+      <label for="k-url">CoLet'in kullandığı web uygulaması adresi</label>
+      <input type="text" id="k-url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
+      <div class="ipucu">Uçuş listesi, sıradaki sayı, TAAHHÜTLER kaydı ve Drive'a yükleme bu adres üzerinden yapılır.</div>
+    </div>
+
+    <button class="kaydet" id="k-kaydet">Kaydet</button>
+    <div class="mesaj" id="k-mesaj"></div>
+  </div>
+</main>
+
+<script src="firebase-ayar.js"></script>
+<script type="module">
+  import './ortak.js';
+  import { doc, setDoc, getDoc }
+    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  const u = await UATR.sayfayiKoru('');
+  if (!u) throw new Error('giriş yok');
+
+  const msg = document.getElementById('k-mesaj');
+  function goster(t, ok) {
+    msg.textContent = t;
+    msg.className = 'mesaj goster ' + (ok ? 'ok' : 'err');
+  }
+
+  let antetData = '';
+  const urlEl = document.getElementById('k-url');
+
+  // Mevcut kayıtları göster
+  try {
+    const snap = await getDoc(doc(UATR.db, 'uatr_ayar', 'genel'));
+    if (snap.exists()) {
+      const d = snap.data();
+      if (d.appsScriptUrl) urlEl.value = d.appsScriptUrl;
+      const dur = document.getElementById('k-antet-durum');
+      if (d.antet) {
+        antetData = d.antet;
+        dur.textContent = 'kayıtlı antet: var (' + Math.round(d.antet.length / 1024) + ' KB)';
+        dur.className = 'durum var';
+        document.getElementById('k-img').src = d.antet;
+        document.getElementById('k-onizleme').style.display = 'block';
+      } else {
+        dur.textContent = 'kayıtlı antet: yok';
+      }
+    } else {
+      document.getElementById('k-antet-durum').textContent = 'kayıtlı antet: yok (ilk kurulum)';
+    }
+  } catch (e) {
+    goster('Mevcut ayarlar okunamadı: ' + e.message, false);
+  }
+
+  document.getElementById('k-antet').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      antetData = r.result;
+      document.getElementById('k-img').src = antetData;
+      document.getElementById('k-onizleme').style.display = 'block';
+      const dur = document.getElementById('k-antet-durum');
+      dur.textContent = 'seçilen antet: ' + Math.round(antetData.length / 1024) + ' KB (henüz kaydedilmedi)';
+      dur.className = 'durum var';
+    };
+    r.readAsDataURL(f);
+  });
+
+  document.getElementById('k-kaydet').addEventListener('click', async () => {
+    const btn = document.getElementById('k-kaydet');
+    const url = urlEl.value.trim();
+    if (!antetData) { goster('Önce antetli kağıt görselini seçin.', false); return; }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) {
+      goster('Apps Script adresi beklenen biçimde değil. https://script.google.com/macros/s/…/exec olmalı.', false);
+      return;
+    }
+    if (antetData.length > 950 * 1024) {
+      goster('Antet görseli çok büyük (' + Math.round(antetData.length / 1024) +
+             ' KB). Firestore sınırı yaklaşık 1 MB. Görseli küçültüp tekrar deneyin.', false);
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+    try {
+      await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'),
+                   { antet: antetData, appsScriptUrl: url, guncelleyen: u.email,
+                     guncellemeZamani: new Date().toISOString() });
+      goster('Kaydedildi. CoLet ve ApiX bundan sonra bu ayarları kullanacak.', true);
+    } catch (e) {
+      goster('Kaydedilemedi: ' + e.message +
+             ' — Firestore kurallarında bu e-postaya yazma izni verildiğinden emin olun.', false);
+    }
+    btn.disabled = false; btn.textContent = 'Kaydet';
+  });
+</script>
+</body>
+</html>

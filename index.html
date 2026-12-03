@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UATR OPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222222;
+    --border: #2e2e2e; --accent: #c8a96e; --accent2: #8fb8d4;
+    --text: #e8e4de; --text-muted: #7a7570;
+    --danger: #c0392b; --success: #27ae60;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+
+  /* ─── Üst menü (ortak.js çiziyor) ─── */
+  #uatr-bar {
+    display: flex; align-items: center; gap: 22px;
+    padding: 10px 26px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ub-logo {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 1.3rem; letter-spacing: 1px; color: var(--accent);
+    text-decoration: none; white-space: nowrap;
+  }
+  .ub-logo span { color: var(--text-muted); margin-left: 5px; font-weight: 600; }
+  .ub-nav { display: flex; gap: 6px; flex: 1; }
+  .ub-nav a {
+    padding: 6px 15px; border-radius: 7px; text-decoration: none;
+    color: var(--text-muted); font-size: 0.88rem; font-weight: 500;
+    border: 1px solid transparent; transition: all .15s;
+  }
+  .ub-nav a:hover { color: var(--accent); border-color: var(--border); }
+  .ub-nav a.ub-aktif { color: var(--accent); border-color: var(--accent); background: rgba(200,169,110,.1); }
+  .ub-sag { display: flex; align-items: center; gap: 12px; }
+  .ub-mail {
+    font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
+    color: var(--text-muted); max-width: 190px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ub-cikis {
+    background: none; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text-muted); font-family: 'Barlow', sans-serif;
+    font-size: .78rem; padding: 5px 12px; cursor: pointer; transition: all .15s;
+  }
+  .ub-cikis:hover { border-color: var(--danger); color: #ff8a7a; }
+
+  /* ─── Orta alan ─── */
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 30px 20px; }
+  .gizli { display: none !important; }
+
+  /* ─── Giriş ─── */
+  .giris-kutu {
+    width: 100%; max-width: 380px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 36px 32px;
+  }
+  .giris-logo {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 2.3rem; letter-spacing: 1px; color: var(--accent);
+    text-align: center; line-height: 1;
+  }
+  .giris-logo span { color: var(--text-muted); margin-left: 10px; }
+  .giris-alt {
+    text-align: center; color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
+    letter-spacing: 1.5px; text-transform: uppercase; margin: 8px 0 28px;
+  }
+  .alan { margin-bottom: 14px; }
+  .alan label {
+    display: block; font-family: 'IBM Plex Mono', monospace;
+    font-size: .68rem; letter-spacing: .8px; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .alan input {
+    width: 100%; padding: 11px 13px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: 'Barlow', sans-serif; font-size: .95rem;
+    outline: none; transition: border-color .15s;
+  }
+  .alan input:focus { border-color: var(--accent); }
+  .giris-btn {
+    width: 100%; margin-top: 10px; padding: 12px;
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #1a1200; font-family: 'Barlow', sans-serif;
+    font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .15s;
+  }
+  .giris-btn:hover { background: #d4b97a; }
+  .giris-btn:disabled { opacity: .55; cursor: default; }
+  .hata {
+    margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+    background: rgba(192,57,43,.14); border: 1px solid var(--danger);
+    color: #ff8a7a; font-size: .82rem; line-height: 1.45; display: none;
+  }
+  .hata.goster { display: block; }
+
+  /* ─── Seçim ─── */
+  .secim { width: 100%; max-width: 820px; }
+  .secim h1 {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 600;
+    font-size: 1.1rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--text-muted); text-align: center; margin-bottom: 26px;
+  }
+  .kartlar { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .kart {
+    display: block; text-decoration: none;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 48px 32px; text-align: center;
+    transition: all .18s;
+  }
+  .kart:hover { border-color: var(--accent); background: var(--surface2); transform: translateY(-3px); }
+  .kart .ad {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 3.4rem; line-height: 1; color: var(--accent); letter-spacing: 1px;
+  }
+  .kart .alt {
+    margin-top: 12px; color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace; font-size: .72rem;
+    letter-spacing: 1.2px; text-transform: uppercase;
+  }
+  .kart .aciklama { margin-top: 16px; color: var(--text); font-size: .88rem; line-height: 1.55; opacity: .8; }
+
+  @media (max-width: 720px) {
+    .kartlar { grid-template-columns: 1fr; }
+    .kart { padding: 34px 22px; }
+    .kart .ad { font-size: 2.6rem; }
+    #uatr-bar { gap: 12px; padding: 10px 14px; flex-wrap: wrap; }
+    .ub-mail { max-width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <!-- GİRİŞ -->
+  <div class="giris-kutu" id="giris-ekran">
+    <div class="giris-logo">UATR<span>OPS</span></div>
+    <div class="giris-alt">Universal Aviation Türkiye</div>
+    <form id="giris-form">
+      <div class="alan">
+        <label for="g-mail">E-posta</label>
+        <input type="email" id="g-mail" autocomplete="username" required>
+      </div>
+      <div class="alan">
+        <label for="g-sifre">Şifre</label>
+        <input type="password" id="g-sifre" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="giris-btn" id="g-btn">Giriş Yap</button>
+      <div class="hata" id="g-hata"></div>
+    </form>
+  </div>
+
+  <!-- SEÇİM -->
+  <div class="secim gizli" id="secim-ekran">
+    <h1>Hangi programı açmak istiyorsunuz?</h1>
+    <div class="kartlar">
+      <a class="kart" href="colet.html">
+        <div class="ad">CoLet</div>
+        <div class="alt">Üstyazı Hazırlama</div>
+        <div class="aciklama">Resmi yazışmalarınızı antetli kağıt üzerinde hazırlar, PDF olarak indirir ve Drive'a kaydeder.</div>
+      </a>
+      <a class="kart" href="apix.html">
+        <div class="ad">ApiX</div>
+        <div class="alt">Vize ve Giriş Kontrolü</div>
+        <div class="aciklama">Belgelerden mürettebat ve yolcu bilgilerini okur, vize ve pasaport durumunu kontrol eder, Excel'e aktarır.</div>
+      </a>
+    </div>
+  </div>
+</main>
+
+<script src="firebase-ayar.js"></script>
+<script type="module">
+  import './ortak.js';
+
+  const girisEkran = document.getElementById('giris-ekran');
+  const secimEkran = document.getElementById('secim-ekran');
+  const hata       = document.getElementById('g-hata');
+  const btn        = document.getElementById('g-btn');
+
+  function hataGoster(msg) { hata.textContent = msg; hata.classList.add('goster'); }
+  function hataGizle()     { hata.classList.remove('goster'); }
+
+  const HATA_METNI = {
+    'auth/invalid-credential': 'E-posta veya şifre hatalı.',
+    'auth/invalid-email':      'E-posta adresi geçersiz.',
+    'auth/user-not-found':     'Bu e-posta ile kayıtlı kullanıcı yok.',
+    'auth/wrong-password':     'Şifre hatalı.',
+    'auth/user-disabled':      'Bu hesap kapatılmış.',
+    'auth/too-many-requests':  'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.',
+    'auth/network-request-failed': 'İnternet bağlantısı kurulamadı.'
+  };
+
+  // Giriş durumuna göre ekranı ayarla
+  const u = await UATR.girisBekle();
+  if (u) {
+    girisEkran.classList.add('gizli');
+    secimEkran.classList.remove('gizli');
+    UATR.ustMenuCiz('', u.email);
+  }
+
+  document.getElementById('giris-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hataGizle();
+    btn.disabled = true; btn.textContent = 'Giriş yapılıyor...';
+    try {
+      await UATR.girisYap(
+        document.getElementById('g-mail').value.trim(),
+        document.getElementById('g-sifre').value
+      );
+      location.reload();
+    } catch (err) {
+      hataGoster(HATA_METNI[err && err.code] || ('Giriş yapılamadı: ' + ((err && err.code) || 'bilinmeyen hata')));
+      btn.disabled = false; btn.textContent = 'Giriş Yap';
+    }
+  });
+</script>
+</body>
+</html>

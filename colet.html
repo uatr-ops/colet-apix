@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoLet — Üstyazı Hazırlama</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --accent: #c8a96e;
+    --accent2: #8fb8d4;
+    --text: #e8e4de;
+    --text-muted: #7a7570;
+    --danger: #c0392b;
+    --success: #27ae60;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .logo span { color: var(--text-muted); font-weight: 400; font-size: 0.85rem; margin-left: 8px; font-family: 'IBM Plex Mono', monospace; }
+
+  nav { display: flex; gap: 4px; }
+  .tab-btn {
+    padding: 8px 18px;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.82rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 4px;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--border); }
+  .tab-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(200,169,110,0.06); }
+
+  /* MAIN LAYOUT */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* LEFT PANEL */
+  .left-panel {
+    width: 380px;
+    min-width: 320px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(200,169,110,0.04);
+  }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 2rem; margin-bottom: 8px; opacity: 0.5; }
+  .upload-zone p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; }
+  .upload-zone p strong { color: var(--accent); }
+
+  .uploaded-preview {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .uploaded-preview img { width: 100%; display: block; max-height: 160px; object-fit: cover; object-position: top; }
+  .uploaded-preview .remove-btn {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,0.7); border: none;
+    color: #fff; cursor: pointer; border-radius: 4px;
+    padding: 4px 8px; font-size: 0.75rem;
+  }
+
+  /* FORM FIELDS */
+  .field-group { display: flex; flex-direction: column; gap: 10px; }
+
+  .field-row { display: flex; flex-direction: column; gap: 4px; }
+  .field-row label {
+    font-size: 0.72rem;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+  .field-row input, .field-row textarea, .field-row select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field-row input:focus, .field-row textarea:focus {
+    border-color: var(--accent);
+  }
+  .field-row textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  .field-row select { cursor: pointer; }
+  .field-row select option { background: var(--surface2); }
+
+  /* TEMPLATE MANAGEMENT */
+  .template-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .sablon-suggestions {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-top: 2px;
+    max-height: 120px;
+    overflow-y: auto;
+    display: none;
+  }
+  .sablon-sug-item {
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--text-main);
+  }
+  .sablon-sug-item:hover { background: var(--surface3); color: var(--accent); }
+  .template-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .template-item:hover { border-color: var(--accent2); }
+  .template-item.active { border-color: var(--accent); background: rgba(200,169,110,0.06); }
+  .template-item .t-name { flex: 1; font-size: 0.85rem; }
+  .template-item .t-del {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 0.9rem; padding: 2px 4px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .template-item:hover .t-del { opacity: 1; }
+  .template-item .t-del:hover { color: var(--danger); }
+
+  .btn {
+    padding: 9px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #1a1200; }
+  .btn-primary:hover { background: #d4b97a; }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
+  .btn-danger { background: none; border: 1px solid var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: white; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* AI CHAT */
+
+  /* The document canvas */
+  #doc-canvas {
+    background: white;
+    width: 794px; /* A4 at 96dpi */
+    height: 1123px;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.6);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  #letterhead-img {
+    width: 100%;
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  #doc-content {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    padding: 108px 68px 260px 68px;
+    font-family: 'Times New Roman', serif;
+    color: #1a1a1a;
+    line-height: 1.65;
+    box-sizing: border-box;
+  }
+
+  .doc-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    font-size: 14px;
+  }
+
+  .doc-subject {
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  .doc-subject strong { font-weight: 700; }
+
+  .doc-body {
+    font-size: 14px;
+    white-space: pre-wrap;
+    line-height: 1.8;
+  }
+
+  .doc-reg-line {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .doc-reg-item { display: flex; gap: 6px; }
+  .doc-reg-label { font-weight: 700; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    width: 380px;
+    transform: translateY(16px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+
+  /* TABS CONTENT */
+  .tab-content { display: none; }
+  .tab-content.active { display: flex; flex: 1; overflow: hidden; }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-family: 'IBM Plex Mono', monospace;
+    z-index: 99999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* No letterhead placeholder */
+  .no-letterhead-placeholder {
+    width: 100%;
+    height: 140px;
+    background: repeating-linear-gradient(
+      45deg, #f5f5f5, #f5f5f5 8px, #ececec 8px, #ececec 16px
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 12px;
+    font-family: sans-serif;
+    border-bottom: 1px solid #ddd;
+  }
+
+  #warn-bar {
+    flex: 1;
+    margin: 0 24px;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+    position: relative;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+    background: rgba(220,50,50,0.07);
+  }
+  #warn-bar:hover { background: rgba(220,50,50,0.14); }
+  #warn-bar::after {
+    content: '👆 Uyarıyı kapatmak için tıkla';
+    position: absolute;
+    right: 8px; top: 50%;
+    transform: translateY(-50%);
+    background: #2a2a2a;
+    color: #ddd;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 5;
+  }
+  #warn-bar:hover::after { opacity: 1; }
+  #warn-track {
+    display: flex;
+    animation: marquee 22s linear infinite;
+  }
+  #warn-track span {
+    color: #ff5252;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  @keyframes marquee {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .pdf-generating {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+
+  /* AI işleme göstergesi */
+  .ai-thinking {
+    display: flex; gap: 4px; align-items: center; padding: 8px 10px;
+  }
+  .ai-thinking span {
+    width: 6px; height: 6px; background: var(--accent);
+    border-radius: 50%; animation: blink 1.2s infinite;
+  }
+  .ai-thinking span:nth-child(2) { animation-delay: 0.2s; }
+  .ai-thinking span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+  /* ═══ GÜNCELLEME KUTUSU ═══════════════════════════════ */
+  #update-box {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  #btn-update { white-space: nowrap; padding: 6px 12px; font-size: 0.76rem; }
+  #btn-update.has-new {
+    border-color: #ffd54f;
+    color: #ffd54f;
+    background: rgba(255,213,79,0.10);
+    box-shadow: 0 0 0 1px rgba(255,213,79,0.4);
+  }
+  #update-ver {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+  }
+  #update-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  #update-oto {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2px;
+  }
+  #update-oto.oto-acik   { color: #6bbf7b; }
+  #update-oto.oto-kapali { color: #ffd54f; cursor: pointer; text-decoration: underline; }
+  #update-oto.oto-kapali:hover { color: #fff0b3; }
+
+  #update-new {
+    font-size: 0.68rem;
+    color: #ffd54f;
+    max-width: 300px;
+    text-align: right;
+    line-height: 1.3;
+    display: none;
+  }
+  #update-new.show { display: block; }
+
+  /* ═══ BİLGİ ÇUBUĞU ════════════════════════════════════ */
+  #colet-info-bar {
+    display: none;
+    padding: 12px 20px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    background: rgba(200,169,110,0.12);
+    border-bottom: 1px solid var(--accent);
+    color: var(--accent);
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  #colet-info-bar.show { display: flex; }
+  #colet-info-bar.err {
+    background: rgba(192,57,43,0.14);
+    border-bottom-color: var(--danger);
+    color: #ff8a7a;
+  }
+  #colet-info-bar .ib-text { flex: 1; }
+  #colet-info-bar .ib-act {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: #1a1200;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  #colet-info-bar .ib-act:hover { background: #d4b97a; }
+  #colet-info-bar .ib-act2 {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 500;
+  }
+  #colet-info-bar .ib-act2:hover { border-color: var(--accent2); color: var(--accent2); }
+  #colet-info-bar .ib-close {
+    background: none; border: none; color: inherit;
+    cursor: pointer; font-size: 1rem; padding: 2px 8px;
+    line-height: 1; flex-shrink: 0;
+  }
+
+  /* ═══ İMZA ALANI ══════════════════════════════════════ */
+  #imza-chk-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  #imza-chk-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  #imza-chk-row small { color: var(--text-muted); font-size: 0.76rem; }
+  #imza-chk-row:hover { color: var(--accent); }
+
+  .imza-move {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-top: 14px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255,255,255,0.02);
+  }
+  .imza-move-lbl {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+  }
+  .imza-pad { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+  .imza-pad > div { display: flex; gap: 3px; }
+  .imza-ok {
+    width: 30px; height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface2, rgba(255,255,255,0.04));
+    color: var(--text);
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .imza-ok:hover { border-color: var(--accent); color: var(--accent); }
+  .imza-ok:active { transform: translateY(1px); }
+  .imza-reset {
+    border: none; background: none;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 2px 0;
+  }
+  .imza-reset:hover { color: var(--accent); }
+
+  /* ═══ ANTETLİ KAĞIT: KATLANIR KUTU ════════════════════ */
+  .antet-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    transition: color 0.2s;
+  }
+  .antet-head:hover { color: var(--accent2, #e0cfa0); }
+  .antet-head .antet-line { flex: 1; height: 1px; background: var(--border); }
+  .antet-head .antet-state {
+    font-size: 0.64rem;
+    letter-spacing: 0.3px;
+    text-transform: none;
+    color: var(--text-muted);
+    opacity: 0.85;
+  }
+  .antet-head .antet-chev { font-size: 0.7rem; width: 10px; text-align: center; }
+
+  /* ═══ ŞABLONLAR KUTUSU ════════════════════════════════ */
+  #btn-sablon-top {
+    width: 100%;
+    justify-content: center;
+    padding: 13px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  /* ═══ MOBİL / KÜÇÜK EKRAN DÜZENİ ══════════════════════ */
+  @media (max-width: 1000px) {
+    html, body { overflow-x: hidden; }
+    body { min-height: 100%; }
+
+    header {
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 14px;
+      position: static;
+    }
+    .logo { font-size: 1.25rem; }
+    .logo span { display: none; }
+    #warn-bar { order: 3; flex-basis: 100%; margin: 0; }
+    #update-box {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+      max-width: 62%;
+    }
+    #update-new { max-width: 100%; }
+
+    .tab-content.active { flex-direction: column; overflow: visible; }
+    .main { flex-direction: column !important; overflow: visible !important; }
+
+    .left-panel {
+      width: 100% !important;
+      min-width: 0 !important;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      overflow-y: visible;
+    }
+    .panel-section { padding: 16px 14px; }
+
+    .right-panel { width: 100%; min-width: 0; }
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+    .preview-label { font-size: 0.8rem; color: var(--text-muted); }
+    .preview-actions { display: flex; gap: 8px; }
+    .preview-area { width: 100%; padding: 8px; overflow: hidden; }
+    #doc-canvas {
+      transform-origin: top left;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.5);
+    }
+
+    .modal {
+      width: 94vw !important;
+      max-width: 94vw !important;
+      padding: 20px 16px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    #colet-info-bar { padding: 10px 14px; font-size: 0.8rem; }
+  }
+</style>
+  <style>
+    /* Giriş doğrulanana kadar sayfa görünmesin */
+    body:not(.uatr-hazir) > *:not(#uatr-bekle) { visibility: hidden; }
+    #uatr-bekle {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #0f0f0f; color: #7a7570; z-index: 999999;
+      font-family: 'IBM Plex Mono', monospace; font-size: .8rem; letter-spacing: 1.5px;
+    }
+    body.uatr-hazir #uatr-bekle { display: none; }
+    /* Üst menü */
+    #uatr-bar { display:flex; align-items:center; gap:22px; padding:10px 26px;
+      background:#1a1a1a; border-bottom:1px solid #2e2e2e; flex-shrink:0; }
+    .ub-logo { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.3rem;
+      letter-spacing:1px; color:#c8a96e; text-decoration:none; white-space:nowrap; }
+    .ub-logo span { color:#7a7570; margin-left:5px; font-weight:600; }
+    .ub-nav { display:flex; gap:6px; flex:1; }
+    .ub-nav a { padding:6px 15px; border-radius:7px; text-decoration:none; color:#7a7570;
+      font-size:.88rem; font-weight:500; border:1px solid transparent; transition:all .15s; }
+    .ub-nav a:hover { color:#c8a96e; border-color:#2e2e2e; }
+    .ub-nav a.ub-aktif { color:#c8a96e; border-color:#c8a96e; background:rgba(200,169,110,.1); }
+    .ub-sag { display:flex; align-items:center; gap:12px; }
+    .ub-mail { font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:#7a7570;
+      max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ub-cikis { background:none; border:1px solid #2e2e2e; border-radius:6px; color:#7a7570;
+      font-family:'Barlow',sans-serif; font-size:.78rem; padding:5px 12px; cursor:pointer; }
+    .ub-cikis:hover { border-color:#c0392b; color:#ff8a7a; }
+    @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; }
+      .ub-mail{ max-width:120px; } }
+  </style>
+</head>
+<body>
+<div id="uatr-bekle">YÜKLENİYOR…</div>
+
+<div id="colet-info-bar">
+  <span class="ib-text"></span>
+  <button class="ib-close" title="Kapat" onclick="coletInfoKapat()">✕</button>
+</div>
+
+<header>
+  <div class="logo">CoLet <span>// Üstyazı Hazırlama</span></div>
+  <div id="warn-bar" title="Uyarıyı kapatmak için tıkla" onclick="closeWarnBar()">
+    <div id="warn-track">
+      <span>⚠️ BELGE OLUŞTURDUKTAN SONRA BİR HATA OLUŞMAMASI İÇİN, YENİ BİR BELGE HAZIRLAMADAN ÖNCE SAYFAYI YENİLEMEYİ UNUTMAYINIZ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+      <span>⚠️ BELGE OLUŞTURDUKTAN SONRA BİR HATA OLUŞMAMASI İÇİN, YENİ BİR BELGE HAZIRLAMADAN ÖNCE SAYFAYI YENİLEMEYİ UNUTMAYINIZ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+    </div>
+  </div>
+</header>
+
+<!-- TAB: COMPOSE -->
+<div class="tab-content active" id="tab-compose">
+  <div class="main" style="flex:1;display:flex;overflow:hidden;">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+
+      <!-- ŞABLONLAR -->
+      <div class="panel-section">
+        <div class="section-label">Şablonlar</div>
+        <button id="btn-sablon-top" class="btn btn-primary" onclick="openSablonModal()">📄 Şablondan Seç</button>
+      </div>
+
+      <!-- FIELDS -->
+      <div class="panel-section">
+        <div class="section-label">Belge Bilgileri</div>
+        <div class="field-group">
+          <div class="field-row">
+            <label>SAYI / KAYIT NO</label>
+            <div style="display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+              <span style="padding:0 10px;color:var(--text-muted);font-size:0.88rem;white-space:nowrap;border-right:1px solid var(--border);line-height:38px;">UATR-2026-</span>
+              <input type="text" id="f-sayi-suffix" placeholder="128" style="border:none;background:transparent;flex:1;padding:0 10px;" oninput="syncSayi();updatePreview()"><input type="hidden" id="f-sayi" value="">
+            </div>
+          </div>
+          <div class="field-row">
+            <label>TARİH</label>
+            <input type="text" id="f-tarih" placeholder="Ör: 8 veya 0806 veya 08062026" oninput="updatePreview()" onblur="if(!this.value.trim()){const n=new Date();this.value=String(n.getDate()).padStart(2,'0')+'/'+String(n.getMonth()+1).padStart(2,'0')+'/'+n.getFullYear();}else{this.value=parseSmartDate(this.value);}updatePreview()">
+          </div>
+          <div class="field-row">
+            <label>KONU</label>
+            <input type="text" id="f-konu" placeholder="Ör: Uçuş İzni Talebi" oninput="updatePreview()">
+          </div>
+          <div class="field-row">
+            <label>ALICI MAKAM <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(çok satır için Enter kullan)</span></label>
+            <textarea id="f-alici" rows="3" placeholder="Ör: T.C.
+DEVLET HAVA MEYDANLARI GENEL MÜDÜRLÜĞÜ
+ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertical;" oninput="updatePreview()"></textarea>
+          </div>
+          <div class="field-row">
+            <label>İÇERİK / YAZI METNİ</label>
+            <textarea id="f-metin" placeholder="Üstyazı metnini buraya yazın..." oninput="updatePreview()"></textarea>
+            <button class="btn btn-outline" style="margin-top:6px;font-size:0.82rem;padding:6px 12px;" onclick="openSablonModal()">📄 Şablondan Seç</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- İMZA ALANI -->
+      <div class="panel-section">
+        <div class="section-label">İmza Alanı</div>
+        <label id="imza-chk-row">
+          <input type="checkbox" id="f-imza-kaldir" onchange="toggleImza()">
+          <span>Hazır imza/kaşe alanını kaldır, elle yazayım<br>
+                <small>Islak imzalı göndereceğiniz yazılar için</small></span>
+        </label>
+        <div class="imza-move">
+          <span class="imza-move-lbl">KONUM</span>
+          <div class="imza-pad">
+            <div><button type="button" class="imza-ok" onclick="imzaKaydir(0,-5)" title="Yukarı">▲</button></div>
+            <div>
+              <button type="button" class="imza-ok" onclick="imzaKaydir(-5,0)" title="Sola">◀</button>
+              <button type="button" class="imza-ok" onclick="imzaKaydir(0,5)"  title="Aşağı">▼</button>
+              <button type="button" class="imza-ok" onclick="imzaKaydir(5,0)"  title="Sağa">▶</button>
+            </div>
+          </div>
+          <button type="button" class="imza-reset" onclick="imzaSifirla()">Sıfırla</button>
+        </div>
+        <div id="imza-fields" style="display:none;">
+          <div class="field-group">
+            <div class="field-row">
+              <label>SAYGI İFADESİ</label>
+              <input type="text" id="f-saygi" placeholder="Ör: Saygılarımızla," oninput="updatePreview()">
+            </div>
+            <div class="field-row">
+              <label>YETKİLİ ADI</label>
+              <input type="text" id="f-yetkili" placeholder="Ör: Tuba OĞUZ" oninput="updatePreview()">
+            </div>
+            <div class="field-row">
+              <label>UNVAN</label>
+              <input type="text" id="f-unvan" placeholder="Ör: Operasyon Müdürü" oninput="updatePreview()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANTETLİ KAĞIT (en altta, katlanır) -->
+      <div class="panel-section" id="antet-section">
+        <div class="antet-head" onclick="toggleAntet()" title="Antetli kağıdı değiştirmek için tıkla">
+          <span>Antetli Kağıt</span>
+          <span class="antet-line"></span>
+          <span class="antet-state" id="antet-state">Universal</span>
+          <span class="antet-chev" id="antet-chev">▸</span>
+        </div>
+        <div id="antet-body" style="display:none;margin-top:14px;">
+          <div id="upload-zone" class="upload-zone">
+            <input type="file" id="letterhead-input" accept="image/*,.pdf" onchange="handleLetterheadUpload(event)">
+            <div class="upload-icon">🗂</div>
+            <p>PNG, JPG veya PDF yükle<br><strong>Tıkla veya sürükle</strong></p>
+          </div>
+          <div id="uploaded-preview" style="display:none;" class="uploaded-preview">
+            <img id="preview-thumb" src="" alt="">
+            <button class="remove-btn" onclick="removeLetterhead()">✕ Kaldır</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: PREVIEW -->
+    <div class="right-panel">
+      <div class="preview-toolbar">
+        <span class="preview-label">📄 Belge Önizleme</span>
+        <div class="preview-actions">
+          <button class="btn btn-outline" onclick="clearForm()">🗑 Temizle</button>
+          <button class="btn btn-primary" onclick="generatePDF()" id="pdf-btn">⬇ PDF İndir</button>
+        </div>
+      </div>
+      <div class="preview-area">
+        <div id="doc-canvas">
+          <!-- Antetli kağıt: tam sayfa arka plan -->
+          <img id="letterhead-img-el" src="" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:fill;display:none;">
+          <!-- Hazır imza/kaşe alanını örten beyaz kutu -->
+          <div id="imza-mask" style="display:none;position:absolute;left:520px;top:788px;width:212px;height:224px;background:#ffffff;z-index:2;"></div>
+          <!-- Hazır imza/kaşenin kağıttan kesilmiş kopyası (kaydırmak için) -->
+          <div id="imza-kopya" style="display:none;position:absolute;left:520px;top:788px;width:212px;height:224px;z-index:3;background-repeat:no-repeat;background-size:794px 1123px;background-position:-520px -788px;"></div>
+          <!-- Elle yazılan imza alanı -->
+          <div id="p-imza" style="display:none;position:absolute;left:524px;top:812px;width:204px;z-index:3;font-family:'Times New Roman',serif;color:#1a1a1a;font-size:15px;line-height:1.6;text-align:center;">
+            <div id="p-saygi"></div>
+            <div id="p-yetkili" style="margin-top:62px;"></div>
+            <div id="p-unvan"></div>
+          </div>
+          <div id="doc-content">
+            <!-- Satır 1: Tarih sağda -->
+            <div style="text-align:right;font-size:15px;margin-bottom:8px;">
+              <span id="p-tarih"></span>
+            </div>
+            <!-- Satır 2: Sayı sola -->
+            <div style="font-size:15px;margin-bottom:3px;">
+              <strong>Sayı:</strong> <span id="p-sayi"></span>
+            </div>
+            <!-- Satır 3: Konu sola -->
+            <div style="font-size:15px;margin-bottom:32px;">
+              <strong>Konu:</strong> <span id="p-konu"></span>
+            </div>
+            <!-- Alıcı ortada, büyük harf, kalın -->
+            <div style="text-align:center;font-weight:bold;font-size:16.5px;text-transform:uppercase;line-height:1.7;margin-bottom:22px;">
+              <span id="p-alici"></span>
+            </div>
+            <!-- Metin girintili -->
+            <div id="p-metin" style="font-size:15px;text-indent:40px;line-height:1.75;text-align:justify;white-space:pre-wrap;"></div>
+            <!-- Uçuş tablosu (MEYDAN OLURU) -->
+            <div id="p-flight-wrap" style="display:none;margin-top:18px;font-family:'Times New Roman',serif;">
+              <div id="p-schedule-table" style="font-size:11.5px;"></div>
+              <div id="p-aircraft-info" style="font-size:11.5px;margin-top:10px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ŞABLONDAN SEÇ MODAL --><!-- ŞABLONDAN SEÇ MODAL -->
+<div class="modal-overlay" id="sablon-modal" onkeydown="handleSablonKey(event)">
+  <div class="modal" style="width:480px;max-width:96vw;">
+    <h3>📄 Şablondan Seç</h3>
+    <div class="field-row" style="margin-bottom:16px;">
+      <label>ŞABLON TİPİ</label>
+      <select id="sablon-tip" onchange="onSablonTipChange()" style="cursor:pointer;">
+        <option value="">— Seçin —</option>
+        <option value="ltba_bakim">LTBA BAKIM YAZISI</option>
+        <option value="meydan_oluru">MEYDAN OLURU</option>
+        <option value="ltba_yolluk_mesai">LTBA GUMRUK YOLLUK ve MESAI hk.</option>
+        <option value="ltfm_gat">LTFM GAT GÜMRÜK</option>
+        <option value="dalaman_gumruk">DALAMAN GÜMRÜK YAZISI</option>
+        <option value="izmir_gumruk">LTBJ İZMİR GÜMRÜK MESAİ</option>
+        <option value="izmir_yolluk">LTBJ İZMİR GÜMRÜK YOLLUK</option>
+      </select>
+    </div>
+    <div id="sablon-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>TESCİL</label>
+        <input type="text" id="sb-tescil" placeholder="Ör: T7-ROYAL" autocomplete="off"
+          oninput="sablonAutocomplete('sb-tescil','sablon_tescil_hist')">
+        <div class="sablon-suggestions" id="sug-tescil"></div>
+      </div>
+      <div class="field-row">
+        <label>BAKIM TARİHİ</label>
+        <input type="text" id="sb-tarih" placeholder="Boş bırakırsan bugün" autocomplete="off"
+          oninput="sablonAutocomplete('sb-tarih','sablon_tarih_hist')"
+          onblur="this.value = parseSmartDate(this.value) || bugunTarih()">
+        <div class="sablon-suggestions" id="sug-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>BAKIM YAPACAK HANGAR</label>
+        <input type="text" id="sb-hangar" placeholder="Ör: BONAIR" autocomplete="off"
+          oninput="sablonAutocomplete('sb-hangar','sablon_hangar_hist')">
+        <div class="sablon-suggestions" id="sug-hangar"></div>
+      </div>
+    </div>
+    <!-- MEYDAN OLURU fields -->
+    <div id="meydan-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>İLGİLİ MAKAM</label>
+        <select id="sb-ilgili-makam" onchange="onIlgiliMakamChange()" style="cursor:pointer;">
+          <option value="">— Seçin —</option>
+          <option value="LTCG">TRABZON HAVALİMANI</option>
+          <option value="LTAZ">NEVŞEHİR KAPADOKYA HAVALİMANI</option>
+          <option value="LTBU">TEKİRDAĞ ÇORLU ATATÜRK HAVALİMANI</option>
+          <option value="LTAU">KAYSERİ HAVALİMANI</option>
+          <option value="LTDB">ÇUKUROVA ULUSLARARASI HAVALİMANI</option>
+          <option value="manual">✏️ Manuel Ekle</option>
+        </select>
+        <input type="text" id="sb-makam-manual" placeholder="Ör: ERZURUM" autocomplete="off"
+          style="display:none;margin-top:6px;text-transform:uppercase;"
+          oninput="onMakamManualInput()">
+      </div>
+      <div class="field-row">
+        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(virgülle ayır: A5406, B5406)</span></label>
+        <input type="text" id="sb-refs" placeholder="A5406, B5406" autocomplete="off">
+      </div>
+      <button class="btn btn-outline" id="fw-getir-btn" onclick="fetchFlightData()" style="margin-top:4px;">
+        🔄 Flight Watch'tan Getir
+      </button>
+      <div id="fw-status" style="font-size:0.82rem;color:var(--text-muted);min-height:18px;"></div>
+      <!-- FLT PURPOSE - veri geldikten sonra göster -->
+      <div id="fw-purpose-row" style="display:none;flex-direction:column;gap:4px;">
+        <label>FLT PURPOSE</label>
+        <div style="display:flex;gap:6px;">
+          <select id="fw-purpose-select" style="flex:1;" onchange="onPurposeChange()">
+            <option value="PRIVATE">PRIVATE</option>
+            <option value="FERRY">FERRY</option>
+            <option value="MEDEVAC">MEDEVAC</option>
+            <option value="TECH">TECH</option>
+            <option value="TRAINING">TRAINING</option>
+            <option value="manual">✏️ Manuel Gir</option>
+          </select>
+        </div>
+        <input type="text" id="fw-purpose-manual" placeholder="Manuel gir..." style="display:none;">
+      </div>
+    </div>
+    <!-- DALAMAN GÜMRÜK fields -->
+    <div id="dalaman-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="dl-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <button class="btn btn-outline" onclick="fetchTemplateData('dalaman')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+        </div>
+        <div id="dl-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
+      </div>
+      <div class="field-row">
+        <label>TESCİL</label>
+        <input type="text" id="dl-tescil" autocomplete="off" placeholder="Ör: N99KZ"
+          oninput="sablonAutocomplete2('dl-tescil','dl_tescil_hist')">
+        <div class="sablon-suggestions" id="sug-dl-tescil"></div>
+      </div>
+      <div class="field-row">
+        <label>GELİŞ TARİHİ</label>
+        <input type="text" id="dl-gelis-tarih" autocomplete="off" placeholder="Ör: 29 veya 29,7"
+          oninput="sablonAutocomplete2('dl-gelis-tarih','dl_gelis_tarih_hist')"
+          onblur="this.value=parseSmartDate(this.value)">
+        <div class="sablon-suggestions" id="sug-dl-gelis-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>GELİŞ MEYDANI</label>
+        <input type="text" id="dl-gelis-meydan" autocomplete="off" placeholder="Ör: Narita Uluslararası"
+          oninput="sablonAutocomplete2('dl-gelis-meydan','dl_gelis_meydan_hist')">
+        <div class="sablon-suggestions" id="sug-dl-gelis-meydan"></div>
+      </div>
+      <div class="field-row">
+        <label>GİDİŞ TARİHİ</label>
+        <input type="text" id="dl-gidis-tarih" autocomplete="off" placeholder="Ör: 29 veya 29,7"
+          oninput="sablonAutocomplete2('dl-gidis-tarih','dl_gidis_tarih_hist')"
+          onblur="this.value=parseSmartDate(this.value)">
+        <div class="sablon-suggestions" id="sug-dl-gidis-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>GİDİŞ MEYDANI</label>
+        <input type="text" id="dl-gidis-meydan" autocomplete="off" placeholder="Ör: Atatürk"
+          oninput="sablonAutocomplete2('dl-gidis-meydan','dl_gidis_meydan_hist')">
+        <div class="sablon-suggestions" id="sug-dl-gidis-meydan"></div>
+      </div>
+    </div>
+    <!-- İZMİR GÜMRÜK MESAİ fields -->
+    <div id="izmir-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="iz-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <button class="btn btn-outline" onclick="fetchTemplateData('izmir')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+        </div>
+        <div id="iz-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
+      </div>
+      <div class="field-row">
+        <label>1 — GELİŞ TARİHİ</label>
+        <input type="text" id="iz-gelis-tarih" autocomplete="off" placeholder="Ör: 29 veya 29,7"
+          oninput="sablonAutocomplete2('iz-gelis-tarih','iz_gelis_tarih_hist')"
+          onblur="this.value=parseSmartDate(this.value)">
+        <div class="sablon-suggestions" id="sug-iz-gelis-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>2 — TESCİL ÜLKESİ</label>
+        <input type="text" id="iz-ulke" autocomplete="off" placeholder="Ör: TC, ABD"
+          oninput="sablonAutocomplete2('iz-ulke','iz_ulke_hist')">
+        <div class="sablon-suggestions" id="sug-iz-ulke"></div>
+      </div>
+      <div class="field-row">
+        <label>3 — KUYRUK NO</label>
+        <input type="text" id="iz-kuyruk" autocomplete="off" placeholder="Ör: N890RW"
+          oninput="sablonAutocomplete2('iz-kuyruk','iz_kuyruk_hist')">
+        <div class="sablon-suggestions" id="sug-iz-kuyruk"></div>
+      </div>
+      <div class="field-row">
+        <label>6 — BUGÜNÜN TARİHİ</label>
+        <input type="text" id="iz-bugun" autocomplete="off" placeholder="GG/AA/YYYY"
+          onblur="this.value=parseSmartDate(this.value)">
+      </div>
+    </div>
+    <!-- LTFM GAT GÜMRÜK fields -->
+    <div id="ltfm-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="lt-refs" placeholder="A5406, B5406" autocomplete="off" style="flex:1;">
+          <button class="btn btn-outline" onclick="fetchTemplateData('ltfm')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+        </div>
+        <div id="lt-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
+      </div>
+      <div class="field-row">
+        <label>1 — OPERATOR</label>
+        <input type="text" id="lt-operator" autocomplete="off" placeholder="Ör: VALL JET"
+          oninput="sablonAutocomplete2('lt-operator','lt_operator_hist')">
+        <div class="sablon-suggestions" id="sug-lt-operator"></div>
+      </div>
+      <div class="field-row">
+        <label>2 — TESCİL</label>
+        <input type="text" id="lt-tescil" autocomplete="off" placeholder="Ör: FHRGD"
+          oninput="sablonAutocomplete2('lt-tescil','lt_tescil_hist')">
+        <div class="sablon-suggestions" id="sug-lt-tescil"></div>
+      </div>
+      <div class="field-row">
+        <label>3 — GELİŞ TARİHİ</label>
+        <input type="text" id="lt-gelis-tarih" autocomplete="off" placeholder="Ör: 8 veya 0806"
+          oninput="sablonAutocomplete2('lt-gelis-tarih','lt_gelis_tarih_hist')"
+          onblur="this.value=parseSmartDate(this.value)">
+        <div class="sablon-suggestions" id="sug-lt-gelis-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>4 — GELİŞ YERİ</label>
+        <input type="text" id="lt-gelis-yer" autocomplete="off" placeholder="Ör: UGTB/TBS (T'bilisi Tbilisi)"
+          oninput="sablonAutocomplete2('lt-gelis-yer','lt_gelis_yer_hist')">
+        <div class="sablon-suggestions" id="sug-lt-gelis-yer"></div>
+      </div>
+      <div class="field-row">
+        <label>5 — GİDİŞ TARİHİ</label>
+        <input type="text" id="lt-gidis-tarih" autocomplete="off" placeholder="Ör: 8 veya 0806"
+          oninput="sablonAutocomplete2('lt-gidis-tarih','lt_gidis_tarih_hist')"
+          onblur="this.value=parseSmartDate(this.value)">
+        <div class="sablon-suggestions" id="sug-lt-gidis-tarih"></div>
+      </div>
+      <div class="field-row">
+        <label>6 — GİDİŞ YERİ</label>
+        <input type="text" id="lt-gidis-yer" autocomplete="off" placeholder="Ör: LSGG/GVA (GENEVA COINTRIN)"
+          oninput="sablonAutocomplete2('lt-gidis-yer','lt_gidis_yer_hist')">
+        <div class="sablon-suggestions" id="sug-lt-gidis-yer"></div>
+      </div>
+    </div>
+    <!-- LTBA YOLLUK ve MESAİ fields -->
+    <div id="ltbaym-fields" style="display:none;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>UÇUŞ LİSTESİ İÇİN AY SEÇİNİZ</label>
+        <select id="ym-ay" style="cursor:pointer;">
+          <option value="1">OCAK</option>
+          <option value="2">ŞUBAT</option>
+          <option value="3">MART</option>
+          <option value="4">NİSAN</option>
+          <option value="5">MAYIS</option>
+          <option value="6">HAZİRAN</option>
+          <option value="7">TEMMUZ</option>
+          <option value="8">AĞUSTOS</option>
+          <option value="9">EYLÜL</option>
+          <option value="10">EKİM</option>
+          <option value="11">KASIM</option>
+          <option value="12">ARALIK</option>
+        </select>
+      </div>
+      <button class="btn btn-outline" id="ym-getir-btn" onclick="fetchUcusListesi()">🔄 Uçuş Listesini Getir</button>
+      <div id="ym-status" style="font-size:0.82rem;color:var(--text-muted);min-height:18px;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeSablonModal()">Vazgeç</button>
+      <button class="btn btn-primary" id="sablon-tamam-btn" onclick="applySablon()" disabled>Tamam</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAAHHUT KAYIT MODAL -->
+<div class="modal-overlay" id="taahhut-modal" style="z-index:9998;">
+  <div class="modal" style="max-width:480px;">
+    <div style="font-size:1.05rem;font-weight:600;margin-bottom:6px;color:var(--text-main);">
+      📋 TAAHHÜTLER'e Kaydet
+    </div>
+    <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">
+      Bu kayıt TAAHHÜTLER / 2026 sayfasına eklenecek:
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div class="field-row">
+        <label>REG. (TESCİL)</label>
+        <input type="text" id="th-reg" style="text-transform:uppercase;">
+      </div>
+      <div class="field-row">
+        <label>SIRA (SAYI)</label>
+        <input type="text" id="th-sira">
+      </div>
+      <div class="field-row">
+        <label>AÇIKLAMA</label>
+        <input type="text" id="th-aciklama" style="text-transform:uppercase;">
+      </div>
+    </div>
+    <div id="th-status" style="font-size:0.82rem;margin-top:10px;min-height:18px;color:var(--text-muted);"></div>
+    <div class="modal-actions" style="justify-content:center;gap:12px;">
+      <button class="btn btn-outline" onclick="taahhutCevap(false)">Hayır (Esc)</button>
+      <button class="btn btn-primary" id="th-evet" onclick="taahhutCevap(true)">Evet (Enter)</button>
+    </div>
+  </div>
+</div>
+
+<!-- YOLLUK CONFIRM MODAL -->
+<div class="modal-overlay" id="yolluk-modal" style="z-index:9999;">
+  <div class="modal" style="max-width:420px;text-align:center;">
+    <div style="font-size:1.05rem;font-weight:600;margin-bottom:12px;color:var(--text-main);">
+      📄 LTBJ İZMİR GÜMRÜK YOLLUK
+    </div>
+    <div style="font-size:0.9rem;color:var(--text-muted);margin-bottom:20px;line-height:1.6;">
+      Aynı bilgilerle <strong>YOLLUK yazısını</strong> da oluşturayım mı?<br>
+      Her iki PDF otomatik indirilecek.
+    </div>
+    <div class="modal-actions" style="justify-content:center;gap:12px;">
+      <button class="btn btn-outline" onclick="yollukCevap(false)" id="yolluk-hayir">Hayır</button>
+      <button class="btn btn-primary" onclick="yollukCevap(true)" id="yolluk-evet">Evet</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var COLET_VERSION = '2026.12.03-site';  // site sürümü — güncelleme sayfa yenilemekle olur
+
+// ─── STATE ───────────────────────────────────────────────
+let DEFAULT_LETTERHEAD = '';   // Firestore'dan gelir (uatr_ayar/genel.antet)
+let letterheadDataURL = DEFAULT_LETTERHEAD;
+let letterheadOriginalFile = null;
+let templates = JSON.parse(localStorage.getItem('colet_templates') || '[]');
+let lastSablonLabel = '';   // Ör: "LTBA BAKIM"
+let lastTaahhutAciklama = ''; // TAAHHÜTLER açıklama kolonu için
+
+// Türk havalimanları — isim → ICAO kodu
+const TR_AIRPORT_ICAO = {
+  'ATATÜRK':'LTBA', 'ISTANBUL ATATÜRK':'LTBA',
+  'İSTANBUL':'LTFM', 'ISTANBUL':'LTFM',
+  'SABİHA GÖKÇEN':'LTFJ', 'SABIHA GOKCEN':'LTFJ',
+  'ESENBOĞA':'LTAC', 'ANKARA':'LTAC', 'ANKARA ESENBOĞA':'LTAC',
+  'ANTALYA':'LTAI',
+  'ADNAN MENDERES':'LTBJ', 'İZMİR':'LTBJ', 'IZMIR':'LTBJ',
+  'ADANA':'LTAF', 'ŞAKİRPAŞA':'LTAF',
+  'ÇUKUROVA':'LTDB', 'ÇUKUROVA ULUSLARARASI':'LTDB',
+  'TRABZON':'LTCG',
+  'NEVŞEHİR':'LTAZ', 'KAPADOKYA':'LTAZ', 'NEVŞEHİR KAPADOKYA':'LTAZ',
+  'ÇORLU':'LTBU', 'TEKİRDAĞ':'LTBU', 'TEKİRDAĞ ÇORLU ATATÜRK':'LTBU',
+  'KAYSERİ':'LTAU',
+  'DALAMAN':'LTBS',
+  'BODRUM':'LTFE', 'MİLAS':'LTFE', 'MİLAS-BODRUM':'LTFE',
+  'GAZİANTEP':'LTAJ',
+  'ERZURUM':'LTCE',
+  'DİYARBAKIR':'LTCC',
+  'VAN':'LTCI', 'FERİT MELEN':'LTCI',
+  'BATMAN':'LTCJ',
+  'ŞANLIURFA':'LTCS', 'GAP':'LTCS',
+  'MARDİN':'LTCR',
+  'MALATYA':'LTAT',
+  'SİVAS':'LTAR',
+  'KONYA':'LTAN',
+  'DENİZLİ':'LTBD', 'ÇARDAK':'LTBD',
+  'BURSA':'LTBR', 'YENİŞEHİR':'LTBR',
+  'SAMSUN':'LTFH', 'ÇARŞAMBA':'LTFH',
+  'GAZİPAŞA':'LTFG', 'ALANYA':'LTFG',
+  'SİNOP':'LTCM',
+  'ORDU':'LTCB', 'GİRESUN':'LTCB', 'ORDU-GİRESUN':'LTCB',
+  'HATAY':'LTDA',
+  'ZONGULDAK':'LTBZ',
+  'ÇANAKKALE':'LTBH',
+  'MERZİFON':'LTAP', 'AMASYA':'LTAP',
+  'AĞRI':'LTCO',
+  'ADIYAMAN':'LTCP',
+  'MUŞ':'LTCK',
+  'SİİRT':'LTCT',
+  'KAHRAMANMARAŞ':'LTCN',
+  'ŞIRNAK':'LTCV',
+  'HAKKARİ':'LTCW', 'YÜKSEKOVA':'LTCW',
+  'ELAZIĞ':'LTCA',
+  'KARS':'LTCF',
+  'ERZİNCAN':'LTCD',
+  'UŞAK':'LTBO',
+  'KOCAELİ':'LTBQ',
+  'EDREMİT':'LTFD', 'KOCA SEYİT':'LTFD', 'BALIKESİR':'LTFD'
+};
+
+function findIcao(name) {
+  if (!name) return '';
+  const clean = name.toUpperCase().replace(/HAVALİMANI|HAVALIMANI|ULUSLARARASI/g,'').trim();
+  if (/^LT[A-Z]{2}$/.test(clean)) return clean;
+  if (TR_AIRPORT_ICAO[clean]) return TR_AIRPORT_ICAO[clean];
+  for (const key in TR_AIRPORT_ICAO) {
+    if (clean.indexOf(key) >= 0) return TR_AIRPORT_ICAO[key];
+  }
+  return '';
+}
+let lastSablonTarih = '';   // Ör: "02.06.2026"
+let lastSablonTarih2 = '';  // İkinci tarih (ör: Dalaman gidiş)
+let izMesaiData = null;   // MESAI verisi YOLLUK için saklanır
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.tab-btn')[name === 'compose' ? 0 : 1].classList.add('active');
+  if (name === 'templates') renderTemplateList();
+}
+
+// ─── UPLOAD ───────────────────────────────────────────────
+// ─── ANTETLİ KAĞIT KUTUSU (katlanır) ─────────────────────
+function toggleAntet(zorlaAc) {
+  const body = document.getElementById('antet-body');
+  const chev = document.getElementById('antet-chev');
+  if (!body) return;
+  const acik = (body.style.display !== 'none');
+  const yeni = zorlaAc ? true : !acik;
+  body.style.display = yeni ? 'block' : 'none';
+  if (chev) chev.textContent = yeni ? '▾' : '▸';
+}
+
+function setAntetState(txt) {
+  const el = document.getElementById('antet-state');
+  if (el) el.textContent = txt;
+}
+
+function handleLetterheadUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  letterheadOriginalFile = file;
+
+  if (file.type === 'application/pdf') {
+    // PDF: convert first page to image via canvas is complex without lib
+    // We'll just show a placeholder and use jsPDF to overlay
+    letterheadDataURL = null;
+    showToast('PDF antet yüklendi ✓');
+    document.getElementById('no-lh-placeholder').textContent = '📄 ' + file.name;
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    letterheadDataURL = ev.target.result;
+    document.getElementById('preview-thumb').src = letterheadDataURL;
+    document.getElementById('uploaded-preview').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+    // Update doc canvas
+    const img = document.getElementById('letterhead-img-el');
+    img.src = letterheadDataURL;
+    img.style.display = 'block';
+    document.getElementById('no-lh-placeholder').style.display = 'none';
+    // Adjust content padding based on image
+    img.onload = function() {
+      const ratio = img.naturalHeight / img.naturalWidth;
+      const displayH = 794 * ratio; // canvas is 794px wide
+      document.getElementById('doc-content').style.paddingTop = (displayH + 24) + 'px';
+    };
+    setAntetState('Özel antet');
+    showToast('Antet yüklendi ✓');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeLetterhead() {
+  letterheadDataURL = DEFAULT_LETTERHEAD;
+  letterheadOriginalFile = null;
+  document.getElementById('uploaded-preview').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  const img = document.getElementById('letterhead-img-el');
+  img.src = DEFAULT_LETTERHEAD;
+  img.style.display = 'block';
+  document.getElementById('letterhead-input').value = '';
+  setAntetState('Universal');
+}
+
+// ─── PREVIEW UPDATE ───────────────────────────────────────
+function syncSayi() {
+  const suffix = document.getElementById('f-sayi-suffix').value.trim();
+  document.getElementById('f-sayi').value = suffix ? 'UATR-2026-' + suffix : '';
+}
+
+function updatePreview() {
+  const v = id => document.getElementById(id).value || '—';
+  const vt = id => document.getElementById(id).value || '';
+
+  document.getElementById('p-sayi').textContent = vt('f-sayi') || '—';
+  
+  const tarih = document.getElementById('f-tarih').value.trim();
+  document.getElementById('p-tarih').textContent = tarih ? 'İstanbul ' + tarih : '';
+
+  document.getElementById('p-konu').textContent = vt('f-konu') || '—';
+
+  // Alıcı — çok satırlı, büyük harf, son satıra noktalı virgül
+  const alici = vt('f-alici');
+  const aliciEl = document.getElementById('p-alici');
+  if (alici) {
+    const lines = alici.split('\n').map(l => l.trim()).filter(Boolean);
+    const formatted = lines.map((l, i) => {
+      const upper = l.toUpperCase();
+      return (i === lines.length - 1 && !upper.endsWith(';')) ? upper + ';' : upper;
+    });
+    aliciEl.innerHTML = formatted.join('<br>');
+  } else {
+    aliciEl.innerHTML = '—';
+  }
+
+  const metin = vt('f-metin');
+  document.getElementById('p-metin').textContent = metin || 'Yazı metni buraya gelecek...';
+
+  // İmza alanı
+  document.getElementById('p-saygi').textContent   = vt('f-saygi');
+  document.getElementById('p-yetkili').textContent = vt('f-yetkili');
+  document.getElementById('p-unvan').textContent   = vt('f-unvan');
+  imzaKonumUygula();
+}
+
+// ─── İmza alanını kaydırma ───────────────────────────────
+const IMZA_L0 = 524, IMZA_T0 = 812;
+let imzaDx = 0, imzaDy = 0;
+
+function imzaKaydir(dx, dy) {
+  imzaDx = Math.max(-510, Math.min(66,  imzaDx + dx));
+  imzaDy = Math.max(-760, Math.min(200, imzaDy + dy));
+  imzaKonumUygula();
+}
+function imzaSifirla() { imzaDx = 0; imzaDy = 0; imzaKonumUygula(); }
+
+// Maske / hazır imzanın kopyası / elle yazılan metin — hepsi burada
+const IMZA_MASK_L = 520, IMZA_MASK_T = 788;
+function imzaKonumUygula() {
+  const metin = document.getElementById('p-imza');
+  const mask  = document.getElementById('imza-mask');
+  const kopya = document.getElementById('imza-kopya');
+  if (!metin || !mask || !kopya) return;
+
+  const kaldir = !!(document.getElementById('f-imza-kaldir') || {}).checked;
+  const kaydi  = (imzaDx !== 0 || imzaDy !== 0);
+
+  metin.style.left    = (IMZA_L0 + imzaDx) + 'px';
+  metin.style.top     = (IMZA_T0 + imzaDy) + 'px';
+  metin.style.display = kaldir ? 'block' : 'none';
+
+  if (kaldir) {
+    // Elle yazma: hazır imza tamamen gizli
+    mask.style.display  = 'block';
+    kopya.style.display = 'none';
+  } else if (kaydi && letterheadDataURL) {
+    // Hazır imza, kaydırılmış: eski yeri beyazla kapat, kopyasını yeni yere koy
+    mask.style.display  = 'block';
+    kopya.style.display = 'block';
+    kopya.style.backgroundImage = 'url("' + letterheadDataURL + '")';
+    kopya.style.left = (IMZA_MASK_L + imzaDx) + 'px';
+    kopya.style.top  = (IMZA_MASK_T + imzaDy) + 'px';
+  } else {
+    // Hazır imza, yerinde: hiçbir şeye dokunma
+    mask.style.display  = 'none';
+    kopya.style.display = 'none';
+  }
+}
+
+// Hazır imza/kaşe alanını kaldır → elle yazılan alanı aç
+function toggleImza() {
+  const acik = document.getElementById('f-imza-kaldir').checked;
+  document.getElementById('imza-fields').style.display = acik ? 'block' : 'none';
+  if (acik && !document.getElementById('f-saygi').value.trim()) {
+    document.getElementById('f-saygi').value = 'Saygılarımızla,';
+  }
+  updatePreview();
+}
+
+function setFieldValue(fieldId, value) {
+  document.getElementById(fieldId).value = value;
+  updatePreview();
+}
+
+// ─── CLEAR ────────────────────────────────────────────────
+// ─── DATE INPUT FORMATTER ─────────────────────────────────
+function formatDateInput(input) {
+  let v = input.value.replace(/[^0-9]/g, '').slice(0, 8);
+  if (v.length >= 5) v = v.slice(0,2) + '/' + v.slice(2,4) + '/' + v.slice(4);
+  else if (v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+  input.value = v;
+}
+
+function clearForm() {
+  document.getElementById('f-sayi-suffix').value = '';
+  syncSayi();
+  document.getElementById('p-flight-wrap').style.display = 'none';
+  flightData = null;
+  ['f-tarih','f-konu','f-alici','f-metin'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  updatePreview();
+  showToast('Form temizlendi');
+}
+
+// ─── PDF GENERATION ───────────────────────────────────────
+async function generatePDF() {
+  const btn = document.getElementById('pdf-btn');
+  btn.textContent = '⏳ Hazırlanıyor...';
+  btn.disabled = true;
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const canvas = document.getElementById('doc-canvas');
+
+    // Mobilde önizleme küçültülmüş olabilir → yakalama öncesi 1:1 yap
+    const savedTransform = canvas.style.transform;
+    canvas.style.transform = 'none';
+
+    let rendered;
+    try {
+      rendered = await html2canvas(canvas, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        width: canvas.offsetWidth,
+        height: canvas.offsetHeight
+      });
+    } finally {
+      canvas.style.transform = savedTransform;
+    }
+
+    const imgData = rendered.toDataURL('image/jpeg', 0.97);
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+
+    // ─── Dosya adı oluştur ───────────────────────────────
+    const MONTHS_EN = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+    // 1) Sayı: UATR-2026-149 → 2026-149
+    const sayiFull = document.getElementById('f-sayi').value || '';
+    const sayiPart = sayiFull.replace(/^UATR-/i, '');
+
+    // 2) Konu: "T7ROYAL hk." → "T7ROYAL"
+    const konuFull = document.getElementById('f-konu').value || '';
+    const konuPart = konuFull.replace(/\s*hk\.?$/i, '').trim();
+
+    // 3) Şablon adı
+    const sablonPart = lastSablonLabel;
+
+    // 4) Tarih: "02.06.2026" → "02JUN"
+    const toMonStr = (t) => {
+      if (!t) return '';
+      const tp = t.split(/[.\/\-]/);
+      if (tp.length >= 2) {
+        const day = tp[0].padStart(2,'0');
+        const mon = parseInt(tp[1], 10);
+        if (mon >= 1 && mon <= 12) return day + MONTHS_EN[mon-1];
+      }
+      return '';
+    };
+    const tarihPart  = toMonStr(lastSablonTarih);
+    const tarihPart2 = toMonStr(lastSablonTarih2);
+
+    // KONU ile şablon adı aynıysa dosya adında iki kez yazmasın
+    const esit = sablonPart && konuPart &&
+      sablonPart.trim().toLocaleUpperCase('tr') === konuPart.trim().toLocaleUpperCase('tr');
+    const sablonYaz = esit ? '' : sablonPart;
+
+    const parts = [sayiPart, konuPart, sablonYaz, tarihPart, tarihPart2].filter(Boolean);
+    const fileName = (parts.join(' - ') || 'CoLet').replace(/[\/\\:*?"<>|]/g, '') + '.pdf';
+    doc.save(fileName);
+
+    // Drive'a da yükle (arka planda)
+    uploadToDrive(doc, fileName);
+    showToast('PDF indirildi ✓');
+    lastPdfFileName = fileName;
+
+    // LTBA GUMRUK YOLLUK ve MESAI ise uçuş tablosunu da üret
+    if (lastSablonLabel === 'LTBA GUMRUK YOLLUK ve MESAI' && ucusListesi) {
+      setTimeout(() => generateUcusTablosuPDF(), 900);
+      setTimeout(() => openTaahhutModal(fileName), 2500);
+    } else {
+      setTimeout(() => openTaahhutModal(fileName), 600);
+    }
+
+  } catch (err) {
+    showToast('PDF oluşturulurken hata: ' + err.message);
+  }
+
+  btn.textContent = '⬇ PDF İndir';
+  btn.disabled = false;
+}
+
+// ─── TEMPLATES ────────────────────────────────────────────
+function openSaveModal() {}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function saveTemplate() {
+  const name = document.getElementById('template-name-input').value.trim();
+  if (!name) { showToast('Şablon adı girin'); return; }
+
+  const t = {
+    id: Date.now(),
+    name,
+    fields: {
+      sayi: document.getElementById('f-sayi').value,
+      tarih: document.getElementById('f-tarih').value,
+      konu: document.getElementById('f-konu').value,
+      alici: document.getElementById('f-alici').value,
+      metin: document.getElementById('f-metin').value,
+    }
+  };
+
+  templates.push(t);
+  localStorage.setItem('colet_templates', JSON.stringify(templates));
+  closeModal('save-modal');
+  document.getElementById('template-name-input').value = '';
+  showToast('Şablon kaydedildi: ' + name);
+  renderTemplateList();
+}
+
+function loadTemplate(id) {
+  const t = templates.find(x => x.id === id);
+  if (!t) return;
+
+  const f = t.fields || {};
+  const savedSayi = f.sayi || '';
+  const prefix = 'UATR-2026-';
+  document.getElementById('f-sayi-suffix').value = savedSayi.startsWith(prefix) ? savedSayi.slice(prefix.length) : savedSayi;
+  syncSayi();
+  document.getElementById('f-tarih').value = f.tarih || '';
+  document.getElementById('f-konu').value = f.konu || '';
+  document.getElementById('f-alici').value = f.alici || '';
+  document.getElementById('f-metin').value = f.metin || '';
+
+  updatePreview();
+  switchTab('compose');
+  showToast('Şablon yüklendi: ' + t.name);
+}
+
+function deleteTemplate(id) {
+  templates = templates.filter(x => x.id !== id);
+  localStorage.setItem('colet_templates', JSON.stringify(templates));
+  renderTemplateList();
+  showToast('Şablon silindi');
+}
+
+function renderTemplateList() {
+  const list = document.getElementById('template-list-main');
+  if (!list) return;
+  if (templates.length === 0) {
+    list.innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:16px 0;">Henüz şablon kaydedilmedi.</div>';
+    return;
+  }
+  list.innerHTML = templates.map(t => `
+    <div class="template-item">
+      <span class="t-name">📄 ${t.name}</span>
+      <button class="btn btn-outline" style="padding:5px 12px;font-size:0.75rem;" onclick="loadTemplate(${t.id})">Yükle</button>
+      <button class="t-del" onclick="event.stopPropagation();deleteTemplate(${t.id})">🗑</button>
+    </div>
+  `).join('');
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── DRAG-DROP ────────────────────────────────────────────
+const uz = document.getElementById('upload-zone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag-over'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('drag-over'));
+uz.addEventListener('drop', e => {
+  e.preventDefault();
+  uz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleLetterheadUpload({ target: { files: [file] } });
+});
+
+// ─── MODAL CLOSE ON OVERLAY ───────────────────────────────
+
+
+// ─── AKILLI TARİH PARSER ──────────────────────────────────
+function bugunTarih() {
+  const n = new Date();
+  return String(n.getDate()).padStart(2,'0') + '.' +
+         String(n.getMonth()+1).padStart(2,'0') + '.' + n.getFullYear();
+}
+
+function parseSmartDate(val) {
+  val = val.trim();
+  if (!val) return '';
+
+  const now = new Date();
+  const curMonth = String(now.getMonth() + 1).padStart(2, '0');
+  const curYear = now.getFullYear();
+
+  // Zaten DD.MM.YYYY formatındaysa olduğu gibi bırak
+  if (/^\d{2}\.\d{2}\.\d{4}$/.test(val)) return val;
+
+  // Ayırıcıları bul: nokta, virgül, slash, tire, boşluk
+  const hasSep = /[.,\/\-\s]/.test(val);
+
+  if (hasSep) {
+    // Parçalara böl
+    const parts = val.split(/[.,\/\-\s]+/).map(p => p.trim()).filter(Boolean);
+    let d, m, y;
+
+    if (parts.length === 1) {
+      // Tek sayı → gün, bu ay ve yıl
+      d = parts[0].padStart(2, '0');
+      m = curMonth;
+      y = curYear;
+    } else if (parts.length === 2) {
+      // İki parça → gün, ay, bu yıl
+      d = parts[0].padStart(2, '0');
+      m = parts[1].padStart(2, '0');
+      y = curYear;
+    } else {
+      // Üç parça → gün, ay, yıl
+      d = parts[0].padStart(2, '0');
+      m = parts[1].padStart(2, '0');
+      y = parts[2].length === 2 ? '20' + parts[2] : parts[2];
+    }
+    return `${d}.${m}.${y}`;
+  }
+
+  // Ayırıcısız sayı dizisi
+  const digits = val.replace(/\D/g, '');
+
+  if (digits.length <= 2) {
+    // Sadece gün → bu ay, bu yıl
+    return digits.padStart(2, '0') + '.' + curMonth + '.' + curYear;
+  } else if (digits.length === 3) {
+    // DMM → bu yıl
+    return ('0' + digits[0]) + '.' + digits.slice(1) + '.' + curYear;
+  } else if (digits.length === 4) {
+    // DDMM → bu yıl
+    return digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + curYear;
+  } else if (digits.length === 5) {
+    // DMMYY veya DDMMY — DDMMY daha mantıklı
+    return ('0' + digits[0]) + '.' + digits.slice(1,3) + '.20' + digits.slice(3);
+  } else if (digits.length === 6) {
+    // DDMMYY
+    return digits.slice(0,2) + '.' + digits.slice(2,4) + '.20' + digits.slice(4);
+  } else if (digits.length === 8) {
+    // DDMMYYYY
+    return digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + digits.slice(4);
+  }
+
+  return val; // Anlayamazsa olduğu gibi bırak
+}
+
+// ─── FLIGHT WATCH VERİ ÇEKİCİ ────────────────────────────
+let FW_API_URL = '';           // Firestore'dan gelir (uatr_ayar/genel.appsScriptUrl)
+let flightData = null; // Çekilen uçuş verisi
+
+async function fetchFlightData() {
+  const btn = document.getElementById('fw-getir-btn');
+  const status = document.getElementById('fw-status');
+  const refsRaw = document.getElementById('sb-refs').value.trim();
+  const selMakam = document.getElementById('sb-ilgili-makam');
+  const meydan = (selMakam && selMakam.value !== 'manual') ? selMakam.value : '';
+
+  if (!refsRaw) { status.textContent = '⚠️ REF numarası girin'; return; }
+
+  const targetRefs = refsRaw.split(/[,;\s]+/).map(r => r.trim().toUpperCase()).filter(Boolean);
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Çekiliyor...';
+  status.style.color = 'var(--text-muted)';
+  status.textContent = 'Flight Watch 2026 okunuyor...';
+
+  try {
+    const apiUrl = FW_API_URL + '?refs=' + encodeURIComponent(targetRefs.join(',')) + (meydan ? '&meydan=' + meydan : '');
+    const resp = await fetch(apiUrl);
+    if (!resp.ok) throw new Error('API erişilemedi (HTTP ' + resp.status + ')');
+
+    const result = await resp.json();
+    const schedule = result.schedule || [];
+    const aircraft = result.aircraft || {};
+    const airport = meydan || result.airport || '';
+
+    if (schedule.length === 0) throw new Error('REF kodları bulunamadı: ' + targetRefs.join(', '));
+
+    flightData = { airport, schedule, aircraft };
+    status.style.color = '#4caf50';
+    status.textContent = `✅ ${schedule.length} uçuş satırı bulundu`;
+    document.getElementById('sablon-tamam-btn').disabled = false;
+    btn.textContent = '✅ Getirildi';
+    btn.disabled = false;
+    // FLT PURPOSE seçiciyi göster
+    const purposeRow = document.getElementById('fw-purpose-row');
+    if (purposeRow) {
+      purposeRow.style.display = 'flex';
+      // Gelen veriyle varsayılan seç
+      const incoming = (flightData.aircraft.flt_purpose || 'PRIVATE').toUpperCase();
+      const sel = document.getElementById('fw-purpose-select');
+      let found = false;
+      for (const opt of sel.options) { if (opt.value === incoming) { sel.value = incoming; found = true; break; } }
+      if (!found) { sel.value = 'manual'; document.getElementById('fw-purpose-manual').style.display = 'block'; document.getElementById('fw-purpose-manual').value = flightData.aircraft.flt_purpose; }
+    }
+
+  } catch (err) {
+    status.style.color = '#e05';
+    status.textContent = '❌ ' + err.message;
+    btn.textContent = '🔄 Tekrar Dene';
+    btn.disabled = false;
+  }
+}
+
+function buildFlightTableHTML(data) {
+  const cols = ['DEP DATE','C/SIGN','FROM','STDz','TO','STAz','PAX','CRW','REF'];
+  const keys = ['dep_date','csign','from','stdz','to','staz','pax','crw','ref'];
+
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:11px;font-family:'Times New Roman',serif;">`;
+  html += `<tr style="color:#1a5c28;font-weight:bold;border-bottom:2px solid #1a5c28;">`;
+  // FRO/M spanning
+  html += `<th style="padding:3px 5px;text-align:left;border-bottom:2px solid #1a5c28;">DEP DATE</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">C/SIGN</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">FROM</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">STDz</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">TO</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">STAz</th>`;
+  html += `<th style="padding:3px 5px;text-align:center;">PAX</th>`;
+  html += `<th style="padding:3px 5px;text-align:center;">CRW</th>`;
+  html += `<th style="padding:3px 5px;text-align:left;">REF</th>`;
+  html += `</tr>`;
+
+  data.schedule.forEach(row => {
+    const isArrival = row.to && row.to.toUpperCase() === data.airport.toUpperCase();
+    html += `<tr>`;
+    html += `<td style="padding:3px 5px;">${row.dep_date||''}</td>`;
+    html += `<td style="padding:3px 5px;">${row.csign||''}</td>`;
+    html += `<td style="padding:3px 5px;">${row.from||''}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.stdz||''}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.to||''}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.staz||''}</td>`;
+    html += `<td style="padding:3px 5px;text-align:center;">${row.pax||''}</td>`;
+    html += `<td style="padding:3px 5px;text-align:center;">${row.crw||''}</td>`;
+    html += `<td style="padding:3px 5px;">${row.ref||''}</td>`;
+    html += `</tr>`;
+  });
+  html += `</table>`;
+
+  // Aircraft info
+  const ac = data.aircraft || {};
+  html += `<table style="margin-top:10px;font-size:11px;font-family:'Times New Roman',serif;border-collapse:collapse;">`;
+  const acRows = [
+    ['TAIL', ac.tail], ['OPERATOR', ac.operator], ['TYPE', ac.type],
+    ['MTOW', ac.mtow], ['SEAT CAP.', ac.seat_cap], ['FLT PURPOSE', ac.flt_purpose]
+  ];
+  acRows.forEach(([label, val]) => {
+    if (!val) return;
+    html += `<tr><td style="padding:2px 12px 2px 0;font-weight:bold;font-size:10.5px;">${label}</td>`;
+    html += `<td style="padding:2px 0;">${val}</td></tr>`;
+  });
+  html += `</table>`;
+  return html;
+}
+
+function onPurposeChange() {
+  const sel = document.getElementById('fw-purpose-select');
+  const manual = document.getElementById('fw-purpose-manual');
+  if (sel.value === 'manual') {
+    manual.style.display = 'block';
+    manual.focus();
+  } else {
+    manual.style.display = 'none';
+  }
+}
+
+function getSelectedPurpose() {
+  const sel = document.getElementById('fw-purpose-select');
+  if (!sel) return '';
+  if (sel.value === 'manual') return document.getElementById('fw-purpose-manual').value.trim();
+  return sel.value;
+}
+
+// ─── İLGİLİ MAKAM ────────────────────────────────────────
+const MAKAM_MAP = {
+  'LTCG': 'TRABZON HAVALİMANI',
+  'LTAZ': 'NEVŞEHİR KAPADOKYA HAVALİMANI',
+  'LTBU': 'TEKİRDAĞ ÇORLU ATATÜRK HAVALİMANI',
+  'LTAU': 'KAYSERİ HAVALİMANI',
+  'LTDB': 'ÇUKUROVA ULUSLARARASI HAVALİMANI'
+};
+
+// DHMI dışında özel firma tarafından işletilen havalimanları için özel alıcı makam
+const MAKAM_OZEL = {
+  'LTDB': 'FAVORİ ÇUKUROVA HAVALİMANI İŞLETMECİLİĞİ A.Ş MEYDAN İŞLETME MÜDÜRLÜĞÜNE'
+};
+
+function getMakamText() {
+  const sel = document.getElementById('sb-ilgili-makam');
+  if (!sel || !sel.value) return '';
+  if (sel.value === 'manual') {
+    const m = document.getElementById('sb-makam-manual').value.trim().toUpperCase();
+    const name = m ? m + ' HAVALİMANI' : '';
+    if (!name) return '';
+    return 'T.C.\nDEVLET HAVA MEYDANLARI İŞLETMESİ GENEL MÜDÜRLÜĞÜ\n' + name + ' BAŞMÜDÜRLÜĞÜNE';
+  }
+  // Özel işletmeci varsa direkt kullan
+  if (MAKAM_OZEL[sel.value]) return MAKAM_OZEL[sel.value];
+  // Standart DHMI formatı
+  const name = MAKAM_MAP[sel.value] || '';
+  if (!name) return '';
+  return 'T.C.\nDEVLET HAVA MEYDANLARI İŞLETMESİ GENEL MÜDÜRLÜĞÜ\n' + name + ' BAŞMÜDÜRLÜĞÜNE';
+}
+
+function onIlgiliMakamChange() {
+  const sel = document.getElementById('sb-ilgili-makam');
+  const manual = document.getElementById('sb-makam-manual');
+  manual.style.display = sel.value === 'manual' ? 'block' : 'none';
+  if (sel.value === 'manual') { manual.focus(); return; }
+  // Seçilince alıcı makamı önizle
+  const text = getMakamText();
+  if (text) document.getElementById('f-alici').value = text;
+  updatePreview();
+}
+
+function onMakamManualInput() {
+  const text = getMakamText();
+  if (text) document.getElementById('f-alici').value = text;
+  updatePreview();
+}
+
+// ─── ŞABLONDAN SEÇ ────────────────────────────────────────
+function openSablonModal() {
+  document.getElementById('sablon-modal').classList.add('open');
+  document.getElementById('sablon-tip').value = '';
+  document.getElementById('sablon-fields').style.display = 'none';
+  document.getElementById('meydan-fields').style.display = 'none';
+  document.getElementById('sablon-tamam-btn').disabled = true;
+  // Reset MEYDAN OLURU state
+  const fwBtn = document.getElementById('fw-getir-btn');
+  if (fwBtn) { fwBtn.textContent = "🔄 Flight Watch'tan Getir"; fwBtn.disabled = false; }
+  const pr = document.getElementById('fw-purpose-row'); if (pr) pr.style.display = 'none';
+  const sm = document.getElementById('sb-ilgili-makam'); if (sm) sm.value = '';
+  const dd = document.getElementById('dalaman-fields'); if (dd) dd.style.display = 'none';
+  const iz = document.getElementById('izmir-fields'); if (iz) iz.style.display = 'none';
+  const lf = document.getElementById('ltfm-fields'); if (lf) lf.style.display = 'none';
+  const ymf = document.getElementById('ltbaym-fields'); if (ymf) ymf.style.display = 'none';
+  const ymb = document.getElementById('ym-getir-btn'); if (ymb) { ymb.textContent = '🔄 Uçuş Listesini Getir'; ymb.disabled = false; }
+  const yms = document.getElementById('ym-status'); if (yms) { yms.textContent = ''; yms.style.color = 'var(--text-muted)'; }
+  ucusListesi = null;
+  ['dl-refs','iz-refs','lt-refs'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['dl-fw-status','iz-fw-status','lt-fw-status'].forEach(id => {
+    const el = document.getElementById(id); if (el) { el.textContent = ''; el.style.color = 'var(--text-muted)'; }
+  });
+  const smm = document.getElementById('sb-makam-manual'); if (smm) smm.style.display = 'none';
+  const fwStatus = document.getElementById('fw-status');
+  if (fwStatus) { fwStatus.textContent = ''; fwStatus.style.color = 'var(--text-muted)'; }
+  flightData = null;
+  setTimeout(() => document.getElementById('sablon-tip').focus(), 100);
+}
+
+function closeSablonModal() {
+  document.getElementById('sablon-modal').classList.remove('open');
+  ['sug-tescil','sug-tarih','sug-hangar'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+}
+
+function handleSablonKey(e) {
+  if (e.key === 'Enter' && !document.getElementById('sablon-tamam-btn').disabled) {
+    e.preventDefault();
+    applySablon();
+  } else if (e.key === 'Escape') {
+    closeSablonModal();
+  }
+}
+
+function onSablonTipChange() {
+  const tip = document.getElementById('sablon-tip').value;
+  const fieldsDiv = document.getElementById('sablon-fields');
+  const meydanDiv = document.getElementById('meydan-fields');
+  const dalamanDiv = document.getElementById('dalaman-fields');
+  const tamamBtn = document.getElementById('sablon-tamam-btn');
+
+  fieldsDiv.style.display = 'none';
+  meydanDiv.style.display = 'none';
+  dalamanDiv.style.display = 'none';
+  const izmirDiv = document.getElementById('izmir-fields'); if (izmirDiv) izmirDiv.style.display = 'none';
+  const ltfmDiv = document.getElementById('ltfm-fields'); if (ltfmDiv) ltfmDiv.style.display = 'none';
+  const ymDiv = document.getElementById('ltbaym-fields'); if (ymDiv) ymDiv.style.display = 'none';
+
+  if (tip === 'ltba_bakim') {
+    fieldsDiv.style.display = 'flex';
+    tamamBtn.disabled = false;
+    document.getElementById('sb-tescil').focus();
+  } else if (tip === 'meydan_oluru') {
+    meydanDiv.style.display = 'flex';
+    tamamBtn.disabled = true;
+    document.getElementById('sb-refs').focus();
+  } else if (tip === 'dalaman_gumruk') {
+    dalamanDiv.style.display = 'flex';
+    tamamBtn.disabled = false;
+    document.getElementById('dl-tescil').focus();
+  } else if (tip === 'izmir_gumruk' || tip === 'izmir_yolluk') {
+    document.getElementById('izmir-fields').style.display = 'flex';
+    tamamBtn.disabled = false;
+    // Bugünün tarihini otomatik doldur
+    const izBugun = document.getElementById('iz-bugun');
+    if (!izBugun.value) {
+      const n = new Date();
+      izBugun.value = String(n.getDate()).padStart(2,'0') + '/' + String(n.getMonth()+1).padStart(2,'0') + '/' + n.getFullYear();
+    }
+    document.getElementById('iz-gelis-tarih').focus();
+  } else if (tip === 'ltfm_gat') {
+    document.getElementById('ltfm-fields').style.display = 'flex';
+    tamamBtn.disabled = false;
+    document.getElementById('lt-operator').focus();
+  } else if (tip === 'ltba_yolluk_mesai') {
+    document.getElementById('ltbaym-fields').style.display = 'flex';
+    tamamBtn.disabled = true;
+    // Varsayılan: geçen ay
+    const nowM = new Date();
+    document.getElementById('ym-ay').value = String(nowM.getMonth() === 0 ? 12 : nowM.getMonth());
+    document.getElementById('ym-ay').focus();
+  } else {
+    tamamBtn.disabled = true;
+  }
+}
+
+function sablonAutocomplete2(inputId, histKey) {
+  const input = document.getElementById(inputId);
+  const sugId = 'sug-' + inputId;
+  const sugDiv = document.getElementById(sugId);
+  if (!sugDiv) return;
+  const val = input.value.trim().toLowerCase();
+  const hist = getHistory(histKey);
+  const matches = val ? hist.filter(x => x.toLowerCase().includes(val)) : hist;
+  if (matches.length === 0) { sugDiv.style.display = 'none'; return; }
+  sugDiv.innerHTML = matches.map(m =>
+    `<div class="sablon-sug-item" onclick="selectSug2('${inputId}','${histKey}',this.textContent)">${m}</div>`
+  ).join('');
+  sugDiv.style.display = 'block';
+}
+
+function selectSug2(inputId, histKey, value) {
+  document.getElementById(inputId).value = value;
+  const sugDiv = document.getElementById('sug-' + inputId);
+  if (sugDiv) sugDiv.style.display = 'none';
+}
+
+function getHistory(key) {
+  return JSON.parse(localStorage.getItem(key) || '[]');
+}
+
+function addHistory(key, value) {
+  if (!value) return;
+  let arr = getHistory(key);
+  arr = arr.filter(x => x.toLowerCase() !== value.toLowerCase());
+  arr.unshift(value);
+  arr = arr.slice(0, 20);
+  localStorage.setItem(key, JSON.stringify(arr));
+}
+
+function sablonAutocomplete(inputId, histKey) {
+  const input = document.getElementById(inputId);
+  const sugId = 'sug-' + inputId.replace('sb-', '');
+  const sugDiv = document.getElementById(sugId);
+  const val = input.value.trim().toLowerCase();
+  const hist = getHistory(histKey);
+  const matches = val ? hist.filter(x => x.toLowerCase().includes(val)) : hist;
+
+  if (matches.length === 0) { sugDiv.style.display = 'none'; return; }
+
+  sugDiv.innerHTML = matches.map(m =>
+    `<div class="sablon-sug-item" onclick="selectSug('${inputId}','${histKey}',this.textContent)">${m}</div>`
+  ).join('');
+  sugDiv.style.display = 'block';
+}
+
+function selectSug(inputId, histKey, value) {
+  document.getElementById(inputId).value = value;
+  const sugId = 'sug-' + inputId.replace('sb-', '');
+  document.getElementById(sugId).style.display = 'none';
+}
+
+function applySablon() {
+  const tip = document.getElementById('sablon-tip').value;
+  const tescil = document.getElementById('sb-tescil').value.trim();
+  let tarih = document.getElementById('sb-tarih').value.trim();
+  if (!tarih) tarih = bugunTarih();
+  const hangar = document.getElementById('sb-hangar').value.trim();
+
+  // Geçmişe kaydet
+  addHistory('sablon_tescil_hist', tescil);
+  addHistory('sablon_tarih_hist', tarih);
+  addHistory('sablon_hangar_hist', hangar);
+
+  let metin = '';
+  let alici = '';
+
+  if (tip === 'ltba_bakim') {
+    metin = `Şirketimiz temsilinde bulunan ${tescil} tescilli uçağımıza ${tarih} tarihinde ${hangar} tarafından rutin bakım kontrol yapılması için mühür açma/kapama müsaadesi verilmesi hususunda gereğini arz ederiz.`;
+    alici = 'ATATÜRK HAVALİMANI GÜMRÜK MÜDÜRLÜĞÜNE';
+    lastSablonLabel = 'LTBA BAKIM';
+    lastTaahhutAciklama = 'LTBA BAKIM YAZISI';
+    if (tescil) document.getElementById('f-konu').value = tescil.toUpperCase();
+    lastSablonTarih = tarih;
+    lastSablonTarih2 = '';
+    // Uçuş tablosunu gizle
+    const wrap = document.getElementById('p-flight-wrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  if (tip === 'meydan_oluru' && flightData) {
+    try {
+      const selMakam = document.getElementById('sb-ilgili-makam');
+      const meydan = (selMakam && selMakam.value !== 'manual' && selMakam.value) ? selMakam.value : (flightData.airport || '');
+      // Alıcı makamı doldur
+      const aliciText = getMakamText();
+      if (aliciText) document.getElementById('f-alici').value = aliciText;
+      // FLT PURPOSE seçilen değeri kullan
+      flightData.aircraft.flt_purpose = getSelectedPurpose() || flightData.aircraft.flt_purpose || 'PRIVATE';
+      metin = 'Aşağıda detayları verilen uçuşumuz için Türk Sivil Havacılık Genel Müdürlüğü tarafından Meydan Müdürlüğünüzce olur yazısı istenmektedir. Uçuşlarımıza iniş müsaadesi alabilmemiz için gereğinin yapılmasını yüksek emir ve müsaadelerinize arz ederiz.';
+      const wrap = document.getElementById('p-flight-wrap');
+      const schedTable = document.getElementById('p-schedule-table');
+      if (wrap && schedTable) {
+        schedTable.innerHTML = buildFlightTableHTML(flightData);
+        wrap.style.display = 'block';
+      }
+      lastSablonLabel = 'MEYDAN OLURU';
+      const moTescil = (flightData.aircraft && flightData.aircraft.tail) || (flightData.schedule[0] && flightData.schedule[0].csign) || '';
+      if (moTescil) document.getElementById('f-konu').value = moTescil.toUpperCase();
+      // ICAO kodunu bul: dropdown değeri veya manuel girilen isimden
+      let icaoKod = meydan;
+      if (!icaoKod || icaoKod === 'manual') {
+        const manualName = document.getElementById('sb-makam-manual').value.trim();
+        icaoKod = findIcao(manualName) || manualName.toUpperCase();
+      }
+      lastTaahhutAciklama = (icaoKod + ' MEYDAN OLURU').trim();
+      lastSablonTarih = '';
+    } catch(err) {
+      console.error('MEYDAN OLURU preview error:', err);
+    }
+    flightData = null;
+  }
+
+  if (tip === 'dalaman_gumruk') {
+    const dlTescil     = document.getElementById('dl-tescil').value.trim();
+    const dlGelisTarih = document.getElementById('dl-gelis-tarih').value.trim();
+    const dlGelisMeydan= document.getElementById('dl-gelis-meydan').value.trim();
+    const dlGidisTarih = document.getElementById('dl-gidis-tarih').value.trim();
+    const dlGidisMeydan= document.getElementById('dl-gidis-meydan').value.trim();
+    addHistory('dl_tescil_hist', dlTescil);
+    addHistory('dl_gelis_tarih_hist', dlGelisTarih);
+    addHistory('dl_gelis_meydan_hist', dlGelisMeydan);
+    addHistory('dl_gidis_tarih_hist', dlGidisTarih);
+    addHistory('dl_gidis_meydan_hist', dlGidisMeydan);
+    alici = "DALAMAN HAVALİMANI GÜMRÜK MÜDÜRLÜĞÜ'NE";
+    metin = `Temsilciliğimizde olan ${dlTescil} tescilli uçağımız Dalaman havalimanına, ${dlGelisTarih} tarihinde ${dlGelisMeydan} Havalimanı'ndan uçuş gerçekleştirecektir. Mevcut planlamaya istinaden ${dlGidisTarih} tarihinde tekrardan Dalaman havalimanından seferin devamını sağlamak amacı ile ${dlGidisMeydan} Havalimanı'nına uçuş yapacaktır.
+
+Konuyu bilgilerinize sunar, gereğini arz ederim.`;
+    lastSablonLabel = 'DALAMAN GUMRUK YAZISI';
+    lastTaahhutAciklama = 'DALAMAN GUMRUK YAZISI';
+    if (dlTescil) document.getElementById('f-konu').value = dlTescil.toUpperCase();
+    lastSablonTarih = dlGelisTarih;
+    lastSablonTarih2 = dlGidisTarih;
+    const wrap = document.getElementById('p-flight-wrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  if (tip === 'izmir_gumruk') {
+    const izGelis   = document.getElementById('iz-gelis-tarih').value.trim();
+    const izUlke    = document.getElementById('iz-ulke').value.trim();
+    const izKuyruk  = document.getElementById('iz-kuyruk').value.trim();
+    const izBugun   = document.getElementById('iz-bugun').value.trim();
+    addHistory('iz_gelis_tarih_hist', izGelis);
+    addHistory('iz_ulke_hist', izUlke);
+    addHistory('iz_kuyruk_hist', izKuyruk);
+    alici = "ADNAN MENDERES GÜMRÜK MÜDÜRLÜĞÜNE\nGÜMRÜK MUHAFAZA BÖLGE AMİRLİĞİNE";
+    metin = `Adnan Menderes Havalimanı Genel Havacılık Terminali'ne ${izGelis} tarihinde gelecek olan ${izUlke} Bayraklı ${izKuyruk} kuyruk numaralı uçağımızın geliş ve gidiş gümrük kontrollerinin yapılması için mesai ücretini 4458 sayılı Gümrük Kanunun 221. Maddelerine göre bedeli tarafımızdan ödenmek üzere ilgili personelin görevlendirilmesi yapılması hususunda gereğini müsaderelerinize arz ederim. (${izBugun})`;
+    lastSablonLabel = 'LTBJ IZMIR GUMRUK MESAI';
+    lastTaahhutAciklama = 'LTBJ IZMIR GUMRUK MESAI';
+    if (izKuyruk) document.getElementById('f-konu').value = izKuyruk.toUpperCase();
+    lastSablonTarih = izGelis;
+    lastSablonTarih2 = '';
+    const wrap = document.getElementById('p-flight-wrap');
+    if (wrap) wrap.style.display = 'none';
+
+  }
+
+  if (tip === 'izmir_yolluk') {
+    const izGelis   = document.getElementById('iz-gelis-tarih').value.trim();
+    const izUlke    = document.getElementById('iz-ulke').value.trim();
+    const izKuyruk  = document.getElementById('iz-kuyruk').value.trim();
+    const izBugun   = document.getElementById('iz-bugun').value.trim();
+    addHistory('iz_gelis_tarih_hist', izGelis);
+    addHistory('iz_ulke_hist', izUlke);
+    addHistory('iz_kuyruk_hist', izKuyruk);
+    alici = "ADNAN MENDERES GÜMRÜK MÜDÜRLÜĞÜNE\nGÜMRÜK MUHAFAZA BÖLGE AMİRLİĞİNE";
+    metin = `Adnan Menderes Havalimanı Genel Havacılık Terminali'ne ${izGelis} tarihinde gelecek olan ${izUlke} Bayraklı ${izKuyruk} kuyruk numaralı uçağımızın geliş ve gidiş gümrük kontrollerinin yapılması için 4458 sayılı Gümrük Kanunun 221. Maddesinde belirtilen yükümlülüklerle birlikte gidiş ve dönüş ulaşım bedelinin, 6245 sayılı Kanun hükümlerine göre gerekli yolluk ve yevmiyelerinin tarafımızca karşılanması ve zorunlu mali sigortanın tarafımızdan yaptırılması kaydı ile memur görevlendirilmesi yapılması hususunda gereğini arz ederim. (${izBugun})`;
+    lastSablonLabel = 'LTBJ IZMIR GUMRUK YOLLUK';
+    lastTaahhutAciklama = 'LTBJ IZMIR GUMRUK YOLLUK';
+    if (izKuyruk) document.getElementById('f-konu').value = izKuyruk.toUpperCase();
+    lastSablonTarih = izGelis;
+    lastSablonTarih2 = '';
+    const wrap2 = document.getElementById('p-flight-wrap');
+    if (wrap2) wrap2.style.display = 'none';
+  }
+
+  if (tip === 'ltfm_gat') {
+    const ltOp     = document.getElementById('lt-operator').value.trim();
+    const ltTescil = document.getElementById('lt-tescil').value.trim();
+    const ltGelisT = document.getElementById('lt-gelis-tarih').value.trim();
+    const ltGelisY = document.getElementById('lt-gelis-yer').value.trim();
+    const ltGidisT = document.getElementById('lt-gidis-tarih').value.trim();
+    const ltGidisY = document.getElementById('lt-gidis-yer').value.trim();
+    addHistory('lt_operator_hist', ltOp);
+    addHistory('lt_tescil_hist', ltTescil);
+    addHistory('lt_gelis_tarih_hist', ltGelisT);
+    addHistory('lt_gelis_yer_hist', ltGelisY);
+    addHistory('lt_gidis_tarih_hist', ltGidisT);
+    addHistory('lt_gidis_yer_hist', ltGidisY);
+    alici = 'İSTANBUL HAVALİMANI YOLCU SALONU GÜMRÜK MÜDÜRLÜĞÜNE';
+    metin = `Temsilciliğini yapmakta olduğumuz ${ltOp} operatörüne ait ${ltTescil} tescilli uçağımız ${ltGelisT} tarihinde ${ltGelisY} Havalimanından LTFM İstanbul Havalimanına gelecek, ${ltGidisT} tarihinde ${ltGidisY} Havalimanına uçuş gerçekleştirecektir. Bu uçuş için Genel Havacılık Terminalinde gümrük hizmeti verilmesini arz ederiz.`;
+    lastSablonLabel = 'LTFM GAT GUMRUK';
+    lastTaahhutAciklama = 'LTFM GAT GUMRUK';
+    if (ltTescil) document.getElementById('f-konu').value = ltTescil.toUpperCase();
+    lastSablonTarih = ltGelisT;
+    lastSablonTarih2 = ltGidisT;
+    const wrapLt = document.getElementById('p-flight-wrap');
+    if (wrapLt) wrapLt.style.display = 'none';
+  }
+
+  if (tip === 'ltba_yolluk_mesai') {
+    alici = "ATATÜRK HAVALİMANI GÜMRÜK MÜDÜRLÜĞÜ'NE";
+    metin = "Ek-1'de bilgileri verilen temsilimizde bulunan uçaklara ait gümrük mesai ve yolluk ücretlerinin ödemesi yapılmış olup, dekontları Ek-2 ve Ek-3 olarak bilgilerinize sunulmuştur.\nGereğini bilgilerinize arz ederiz.\n\n\nEKLER:\nEK-1: UÇUŞ TABLOSU\nEK-2: GÜMRÜK MESAİ DEKONTU\nEK-3: GÜMRÜK YOLLUK DEKONTU";
+    document.getElementById('f-konu').value = 'LTBA GUMRUK YOLLUK ve MESAI hk.';
+    lastSablonLabel = 'LTBA GUMRUK YOLLUK ve MESAI';
+    lastTaahhutAciklama = 'LTBA ' + ucusListesiAy + ' AYI GUMRUK YOLLUK MESAI';
+    lastSablonTarih = '';
+    lastSablonTarih2 = '';
+    const wrapYm = document.getElementById('p-flight-wrap');
+    if (wrapYm) wrapYm.style.display = 'none';
+  }
+
+  if (metin) document.getElementById('f-metin').value = metin;
+  if (alici) document.getElementById('f-alici').value = alici;
+
+  updatePreview();
+  closeSablonModal();
+  showToast('Şablon uygulandı ✓');
+}
+
+// ─── YOLLUK CONFIRM ──────────────────────────────────────
+document.addEventListener('keydown', function(e) {
+  const modal = document.getElementById('yolluk-modal');
+  if (!modal.classList.contains('open')) return;
+  if (e.key === 'Enter') { e.preventDefault(); yollukCevap(true); }
+  if (e.key === 'Escape') { e.preventDefault(); yollukCevap(false); }
+});
+
+function openYollukModal() {
+  document.getElementById('yolluk-modal').classList.add('open');
+  document.getElementById('yolluk-evet').focus();
+}
+
+function yollukCevap(evet) {
+  document.getElementById('yolluk-modal').classList.remove('open');
+  if (!evet) return;
+
+  // YOLLUK şablonunu aynı verilerle aç, SAYI +1
+  const currentSuffix = document.getElementById('f-sayi-suffix').value.trim();
+  const newSuffix = currentSuffix ? String(parseInt(currentSuffix, 10) + 1) : '';
+
+  // Sablon modalını aç ve YOLLUK seç
+  openSablonModal();
+  const sel = document.getElementById('sablon-tip');
+  sel.value = 'izmir_yolluk';
+  onSablonTipChange();
+
+  // Sayi +1 yap
+  if (newSuffix) {
+    document.getElementById('f-sayi-suffix').value = newSuffix;
+    syncSayi();
+  }
+
+  // Önceki MESAI alanlarını doldur (localStorage'dan ilk geçmiş değer)
+  const fillFromHist = (inputId, histKey) => {
+    const hist = getHistory(histKey);
+    if (hist.length > 0) document.getElementById(inputId).value = hist[0];
+  };
+  fillFromHist('iz-gelis-tarih', 'iz_gelis_tarih_hist');
+  fillFromHist('iz-ulke',        'iz_ulke_hist');
+  fillFromHist('iz-kuyruk',      'iz_kuyruk_hist');
+  fillFromHist('iz-bugun',       null);
+  // Bugünün tarihini iz-bugun'a yaz
+  const n = new Date();
+  document.getElementById('iz-bugun').value =
+    String(n.getDate()).padStart(2,'0') + '/' + String(n.getMonth()+1).padStart(2,'0') + '/' + n.getFullYear();
+}
+
+// ─── DRIVE'A YÜKLE ───────────────────────────────────────
+function uploadToDrive(doc, fileName) {
+  try {
+    const base64 = doc.output('datauristring').split(',')[1];
+
+    // Gizli iframe + form POST → CORS'a takılmaz
+    let iframe = document.getElementById('drive-upload-frame');
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.id = 'drive-upload-frame';
+      iframe.name = 'drive-upload-frame';
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = FW_API_URL;
+    form.target = 'drive-upload-frame';
+    form.style.display = 'none';
+
+    const addField = (name, value) => {
+      const ta = document.createElement('textarea');
+      ta.name = name;
+      ta.value = value;
+      form.appendChild(ta);
+    };
+    addField('action', 'uploadpdf');
+    addField('fileName', fileName);
+    addField('data', base64);
+
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(() => form.remove(), 2000);
+
+    // Yükleme bildirimi
+    setTimeout(() => showToast('☁️ Drive\'a yüklendi ✓'), 1800);
+
+  } catch (err) {
+    console.warn('Drive yükleme hatası:', err.message);
+  }
+}
+
+// ─── TESCİL → ÜLKE HARİTASI ──────────────────────────────
+const REG_COUNTRY = {
+  'TC':'Türk', 'N':'Amerika', 'T7':'San Marino', '9H':'Malta', 'OE':'Avusturya',
+  'D':'Alman', 'F':'Fransız', 'G':'İngiliz', 'VP-C':'Cayman Adaları', 'VQ-B':'Bermuda',
+  'HZ':'Suudi Arabistan', 'A6':'BAE', 'A7':'Katar', 'A9C':'Bahreyn', '9K':'Kuveyt',
+  'LX':'Lüksemburg', 'CS':'Portekiz', 'EC':'İspanya', 'I':'İtalyan', 'PH':'Hollanda',
+  'OY':'Danimarka', 'SE':'İsveç', 'LN':'Norveç', 'OH':'Finlandiya', 'SP':'Polonya',
+  'OK':'Çek', 'HB':'İsviçre', 'M':'Man Adası', '2':'Guernsey', 'P4':'Aruba',
+  'ZS':'Güney Afrika', 'RA':'Rusya', 'UR':'Ukrayna', '4K':'Azerbaycan', 'UP':'Kazakistan',
+  '4X':'İsrail', 'SU':'Mısır', 'JY':'Ürdün', 'YK':'Suriye', 'EP':'İran',
+  'OM':'Slovakya', 'YR':'Romanya', 'LZ':'Bulgaristan', 'SX':'Yunanistan', '5B':'Kıbrıs',
+  'S5':'Slovenya', '9A':'Hırvatistan', 'YU':'Sırbistan', 'Z3':'Kuzey Makedonya',
+  'EI':'İrlanda', 'ES':'Estonya', 'YL':'Letonya', 'LY':'Litvanya', 'HA':'Macaristan'
+};
+
+function regToCountry(reg) {
+  if (!reg) return '';
+  const r = reg.toUpperCase().replace(/-/g,'');
+  const prefixes = Object.keys(REG_COUNTRY).sort((a,b) => b.length - a.length);
+  for (const p of prefixes) {
+    if (r.indexOf(p.replace(/-/g,'')) === 0) return REG_COUNTRY[p];
+  }
+  return '';
+}
+
+// ─── ŞABLON İÇİN FW'DEN VERİ ÇEK ─────────────────────────
+async function fetchTemplateData(tip) {
+  const cfg = {
+    dalaman: { refsId:'dl-refs', statusId:'dl-fw-status' },
+    izmir:   { refsId:'iz-refs', statusId:'iz-fw-status' },
+    ltfm:    { refsId:'lt-refs', statusId:'lt-fw-status' }
+  }[tip];
+  if (!cfg) return;
+
+  const refsRaw = document.getElementById(cfg.refsId).value.trim();
+  const status  = document.getElementById(cfg.statusId);
+  if (!refsRaw) { status.style.color = '#e05'; status.textContent = '⚠️ REF numarası girin'; return; }
+
+  const targetRefs = refsRaw.split(/[,;\s]+/).map(r => r.trim().toUpperCase()).filter(Boolean);
+  status.style.color = 'var(--text-muted)';
+  status.textContent = '⏳ Çekiliyor...';
+
+  try {
+    const url = FW_API_URL + '?refs=' + encodeURIComponent(targetRefs.join(','));
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const result = await resp.json();
+    const sch = result.schedule || [];
+    if (sch.length === 0) throw new Error('REF bulunamadı');
+
+    // A ile başlayan = geliş, B ile başlayan = gidiş
+    let gelis = sch.find(s => s.ref.charAt(0) === 'A') || sch[0];
+    let gidis = sch.find(s => s.ref.charAt(0) === 'B') || sch[sch.length-1];
+
+    if (tip === 'dalaman') {
+      document.getElementById('dl-tescil').value      = gelis.csign || '';
+      document.getElementById('dl-gelis-tarih').value = gelis.arr_date || gelis.dep_date || '';
+      document.getElementById('dl-gelis-meydan').value= gelis.from || '';
+      document.getElementById('dl-gidis-tarih').value = gidis.dep_date || '';
+      document.getElementById('dl-gidis-meydan').value= gidis.to || '';
+    }
+    else if (tip === 'izmir') {
+      document.getElementById('iz-gelis-tarih').value = gelis.arr_date || gelis.dep_date || '';
+      document.getElementById('iz-kuyruk').value      = gelis.csign || '';
+      const ulke = regToCountry(gelis.csign);
+      if (ulke) document.getElementById('iz-ulke').value = ulke;
+      const izb = document.getElementById('iz-bugun');
+      if (!izb.value) izb.value = bugunTarih();
+    }
+    else if (tip === 'ltfm') {
+      document.getElementById('lt-operator').value    = gelis.operator || result.aircraft?.operator || '';
+      document.getElementById('lt-tescil').value      = gelis.csign || '';
+      document.getElementById('lt-gelis-tarih').value = gelis.arr_date || gelis.dep_date || '';
+      document.getElementById('lt-gelis-yer').value   = gelis.from || '';
+      document.getElementById('lt-gidis-tarih').value = gidis.dep_date || '';
+      document.getElementById('lt-gidis-yer').value   = gidis.to || '';
+    }
+
+    status.style.color = '#4caf50';
+    status.textContent = `✅ ${sch.length} bacak bulundu, alanlar dolduruldu`;
+
+  } catch (err) {
+    status.style.color = '#e05';
+    status.textContent = '❌ ' + err.message;
+  }
+}
+
+// ─── TESCİL → ÜLKE HARİTASI SONU ─────────────────────────
+// ─── LTBA YOLLUK ve MESAİ ────────────────────────────────
+let ucusListesi = null;
+let ucusListesiAy = '';
+const AY_ADLARI = ['OCAK','SUBAT','MART','NISAN','MAYIS','HAZIRAN',
+                   'TEMMUZ','AGUSTOS','EYLUL','EKIM','KASIM','ARALIK'];
+
+async function fetchUcusListesi() {
+  const btn = document.getElementById('ym-getir-btn');
+  const status = document.getElementById('ym-status');
+  const ay = document.getElementById('ym-ay').value;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Çekiliyor...';
+  status.style.color = 'var(--text-muted)';
+  status.textContent = 'Service Orders okunuyor...';
+
+  try {
+    const resp = await fetch(FW_API_URL + '?action=ucuslistesi&ay=' + ay);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error);
+    const rows = data.rows || [];
+    if (rows.length === 0) throw new Error('Bu ayda LTBA uçuşu bulunamadı');
+
+    ucusListesi = rows;
+    ucusListesiAy = AY_ADLARI[parseInt(ay,10) - 1];
+    status.style.color = '#4caf50';
+    status.textContent = '✅ ' + rows.length + ' uçuş bulundu';
+    btn.textContent = '✅ Getirildi';
+    btn.disabled = false;
+    document.getElementById('sablon-tamam-btn').disabled = false;
+  } catch (err) {
+    status.style.color = '#e05';
+    status.textContent = '❌ ' + err.message;
+    btn.textContent = '🔄 Tekrar Dene';
+    btn.disabled = false;
+  }
+}
+
+// Uçuş tablosu PDF'i oluştur (çok sayfalı)
+async function generateUcusTablosuPDF() {
+  if (!ucusListesi || ucusListesi.length === 0) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+
+  const ROWS_PER_PAGE = 26;
+  const sayfalar = [];
+  for (let i = 0; i < ucusListesi.length; i += ROWS_PER_PAGE) {
+    sayfalar.push(ucusListesi.slice(i, i + ROWS_PER_PAGE));
+  }
+
+  // Geçici render alanı
+  const holder = document.createElement('div');
+  holder.style.position = 'fixed';
+  holder.style.left = '-99999px';
+  holder.style.top = '0';
+  document.body.appendChild(holder);
+
+  for (let p = 0; p < sayfalar.length; p++) {
+    const page = document.createElement('div');
+    page.style.cssText = 'width:794px;height:1123px;position:relative;background:#fff;overflow:hidden;';
+    const bg = document.createElement('img');
+    bg.src = letterheadDataURL;
+    bg.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:fill;';
+    page.appendChild(bg);
+
+    const inner = document.createElement('div');
+    inner.style.cssText = "position:absolute;top:0;left:0;right:0;bottom:0;padding:105px 55px 250px 55px;box-sizing:border-box;font-family:'Times New Roman',serif;color:#1a1a1a;";
+
+    let html = '<div style="text-align:center;font-weight:bold;font-size:15px;margin-bottom:14px;">EK-1: UÇUŞ TABLOSU — ' +
+               ucusListesiAy + ' ' + new Date().getFullYear() + '</div>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:10.5px;">';
+    html += '<tr style="font-weight:bold;border-bottom:2px solid #1a5c28;color:#1a5c28;">' +
+            '<th style="padding:4px 3px;text-align:left;">OPERATÖR</th>' +
+            '<th style="padding:4px 3px;text-align:left;">TESCİL</th>' +
+            '<th style="padding:4px 3px;text-align:left;">TİP</th>' +
+            '<th style="padding:4px 3px;text-align:center;">GELİŞ</th>' +
+            '<th style="padding:4px 3px;text-align:center;">GİDİŞ</th></tr>';
+    sayfalar[p].forEach(function(r, idx) {
+      const bgc = idx % 2 === 0 ? '' : 'background:#f5f5f5;';
+      html += '<tr style="' + bgc + '">' +
+        '<td style="padding:3px;">' + (r.client || '') + '</td>' +
+        '<td style="padding:3px;">' + (r.reg || '') + '</td>' +
+        '<td style="padding:3px;">' + (r.actype || '') + '</td>' +
+        '<td style="padding:3px;text-align:center;">' + (r.arr || '') + '</td>' +
+        '<td style="padding:3px;text-align:center;">' + (r.dep || '') + '</td></tr>';
+    });
+    html += '</table>';
+    if (sayfalar.length > 1) {
+      html += '<div style="text-align:right;font-size:10px;margin-top:10px;color:#666;">Sayfa ' + (p+1) + ' / ' + sayfalar.length + '</div>';
+    }
+    inner.innerHTML = html;
+    page.appendChild(inner);
+    holder.appendChild(page);
+
+    await new Promise(r => setTimeout(r, 120));
+    const canvas = await html2canvas(page, { scale:2, useCORS:true, allowTaint:true, backgroundColor:'#ffffff' });
+    if (p > 0) doc.addPage();
+    doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+    holder.removeChild(page);
+  }
+
+  document.body.removeChild(holder);
+
+  const fname = 'LTBA ' + ucusListesiAy + ' GUMRUK YOLLUK MESAI UCUS TABLOSU.pdf';
+  doc.save(fname);
+  uploadToDrive(doc, fname);
+  showToast('📊 Uçuş tablosu indirildi');
+}
+
+function closeWarnBar() {
+  if (warnBarTimer) { clearTimeout(warnBarTimer); warnBarTimer = null; }
+  const bar = document.getElementById('warn-bar');
+  if (bar) bar.style.display = 'none';
+}
+
+// Uyarı 22 saniye sonra kendiliğinden kapansın
+// (tıklayarak kapatma aynen duruyor)
+let warnBarTimer = setTimeout(closeWarnBar, 22000);
+
+// ─── TAAHHUT KAYIT ───────────────────────────────────────
+let lastPdfFileName = '';
+
+document.addEventListener('keydown', function(e) {
+  const modal = document.getElementById('taahhut-modal');
+  if (!modal.classList.contains('open')) return;
+  if (e.key === 'Enter')  { e.preventDefault(); taahhutCevap(true); }
+  if (e.key === 'Escape') { e.preventDefault(); taahhutCevap(false); }
+});
+
+function maybeOfferYolluk() {
+  if (lastSablonLabel === 'LTBJ IZMIR GUMRUK MESAI') {
+    setTimeout(() => openYollukModal(), 400);
+  }
+}
+
+function openTaahhutModal(fileName) {
+  // Tescil: KONU alanından (hk. kısmını at)
+  const konu = (document.getElementById('f-konu').value || '').replace(/\s*hk\.?$/i,'').trim();
+  // Sıra: SAYI suffix
+  const sira = document.getElementById('f-sayi-suffix').value.trim();
+  // Açıklama: şablon adından (varsa), yoksa PDF adından
+  let aciklama = lastTaahhutAciklama;
+  if (!aciklama) {
+    aciklama = fileName.replace(/\.pdf$/i, '');
+    const parts = aciklama.split(' - ');
+    if (parts.length > 2) aciklama = parts.slice(2).join(' - ');
+  }
+
+  document.getElementById('th-reg').value = konu.toUpperCase();
+  document.getElementById('th-sira').value = sira;
+  document.getElementById('th-aciklama').value = aciklama.toUpperCase();
+  document.getElementById('th-status').textContent = '';
+  document.getElementById('taahhut-modal').classList.add('open');
+  document.getElementById('th-evet').focus();
+}
+
+async function taahhutCevap(evet, forceMode) {
+  if (!evet) {
+    document.getElementById('taahhut-modal').classList.remove('open');
+    maybeOfferYolluk();
+    return;
+  }
+  const reg      = document.getElementById('th-reg').value.trim();
+  const sira     = document.getElementById('th-sira').value.trim();
+  const aciklama = document.getElementById('th-aciklama').value.trim();
+  const status   = document.getElementById('th-status');
+
+  if (!reg || !sira) { status.style.color = '#e05'; status.textContent = '⚠️ REG ve SIRA zorunlu'; return; }
+
+  status.style.color = 'var(--text-muted)';
+  status.textContent = '⏳ Kaydediliyor...';
+
+  try {
+    let url = FW_API_URL + '?action=savetaahhut'
+      + '&reg=' + encodeURIComponent(reg)
+      + '&sira=' + encodeURIComponent(sira)
+      + '&aciklama=' + encodeURIComponent(aciklama);
+    if (forceMode) url += '&mode=' + forceMode;
+
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    // Aynı SIRA zaten var → kullanıcıya sor
+    if (data.duplicate) {
+      status.style.color = '#ffa726';
+      status.innerHTML = `⚠️ <strong>${sira}</strong> numarası zaten kayıtlı:<br>` +
+        `<span style="font-size:0.78rem;color:var(--text-muted);">Satır ${data.row}: ${data.existingReg} — ${data.existingAciklama}</span><br>` +
+        `<div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">` +
+        `<button class="btn btn-outline" style="font-size:0.78rem;padding:5px 10px;" onclick="taahhutCevap(true,'update')">Mevcut kaydı güncelle</button>` +
+        `<button class="btn btn-outline" style="font-size:0.78rem;padding:5px 10px;" onclick="taahhutCevap(true,'new')">Yine de yeni satır ekle</button>` +
+        `</div>`;
+      return;
+    }
+
+    if (data.ok) {
+      status.style.color = '#4caf50';
+      status.textContent = data.updated ? '✅ Mevcut kayıt güncellendi' : '✅ Kaydedildi';
+      setTimeout(() => {
+        document.getElementById('taahhut-modal').classList.remove('open');
+        maybeOfferYolluk();
+      }, 1000);
+      showToast('TAAHHÜTLER\'e kaydedildi ✓');
+    } else {
+      throw new Error(data.error || 'Bilinmeyen hata');
+    }
+  } catch (err) {
+    status.style.color = '#e05';
+    status.textContent = '❌ ' + err.message;
+  }
+}
+
+// ─── INIT — ortak.js giriş ve ayarları hazırlayınca çağrılır ──
+function coletBaslat() {
+  if (letterheadDataURL) {
+    const img = document.getElementById('letterhead-img-el');
+    img.src = letterheadDataURL;
+    img.style.display = 'block';
+  }
+  // Bugünün tarihini otomatik yükle
+  (function() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2,'0');
+    const mm = String(now.getMonth()+1).padStart(2,'0');
+    const yyyy = now.getFullYear();
+    document.getElementById('f-tarih').value = dd + '/' + mm + '/' + yyyy;
+  })();
+  syncSayi();
+  updatePreview();
+
+  // ─── SIRADAKI SAYI NUMARASINI ÇEK ────────────────────────
+  (async function fetchNextSayi() {
+    const suffixInput = document.getElementById('f-sayi-suffix');
+    try {
+      suffixInput.placeholder = '⏳';
+      const resp = await fetch(FW_API_URL + '?action=nextsayi');
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      if (data.next) {
+        suffixInput.value = String(data.next);
+        syncSayi();
+        updatePreview();
+        suffixInput.placeholder = '128';
+      } else {
+        suffixInput.placeholder = '128';
+      }
+    } catch (err) {
+      suffixInput.placeholder = '128';
+      console.warn('Sıradaki sayı alınamadı:', err.message);
+    }
+  })();
+
+
+}
+window.coletBaslat = coletBaslat;
+
+/* Kendini güncelleme bölümü kaldırıldı — site adresten açıldığı
+   için güncelleme yalnızca sayfa yenilemekten ibaret. */
+
+/* ═══════════════════════════════════════════════════════════
+   MOBİL: ÖNİZLEMEYİ EKRANA SIĞDIR
+   ═══════════════════════════════════════════════════════════ */
+function fitPreview() {
+  const cv   = document.getElementById('doc-canvas');
+  const area = document.querySelector('.preview-area');
+  if (!cv || !area) return;
+
+  if (window.innerWidth > 1000) {
+    cv.style.transform = '';
+    area.style.height  = '';
+    return;
+  }
+
+  const avail = area.clientWidth - 16;
+  if (avail <= 0) return;
+  let s = avail / 794;
+  if (s > 1)    s = 1;
+  if (s < 0.15) s = 0.15;
+
+  cv.style.transform = 'scale(' + s + ')';
+  area.style.height  = Math.round(1123 * s + 8) + 'px';
+}
+
+window.addEventListener('resize', fitPreview);
+window.addEventListener('orientationchange', function () { setTimeout(fitPreview, 250); });
+setTimeout(fitPreview, 60);
+setTimeout(fitPreview, 600);
+</script>
+
+<script src="firebase-ayar.js"></script>
+<script type="module">
+  import './ortak.js';
+
+  // Bilgi çubuğu için küçük yardımcılar (eski güncelleme kodundan kalan kutuyu kullanır)
+  window.coletInfoKapat = function () {
+    const b = document.getElementById('colet-info-bar');
+    if (b) b.classList.remove('show');
+  };
+  window.coletInfo = function (msg, hata) {
+    const b = document.getElementById('colet-info-bar');
+    if (!b) return;
+    b.querySelector('.ib-text').textContent = msg;
+    b.classList.toggle('err', !!hata);
+    b.classList.add('show');
+  };
+
+  const u = await UATR.sayfayiKoru('colet');
+  if (u) {
+    try {
+      const ayar = await UATR.gizliAyarlar();
+      DEFAULT_LETTERHEAD  = ayar.antet || '';
+      letterheadDataURL   = DEFAULT_LETTERHEAD;
+      FW_API_URL          = ayar.appsScriptUrl || '';
+      coletBaslat();
+    } catch (e) {
+      coletBaslat();
+      coletInfo('Ayarlar okunamadı: ' + (e && e.message ? e.message : e) +
+                ' — antetli kağıt ve uçuş bağlantısı çalışmayabilir.', true);
+    }
+  }
+</script>
+</body>
+</html>

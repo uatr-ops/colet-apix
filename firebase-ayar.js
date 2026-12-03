@@ -12,10 +12,10 @@
    ═══════════════════════════════════════════════════════════ */
 
 window.FB_AYAR = {
-  apiKey:            "BURAYA_API_KEY",
+  apiKey:            "AIzaSyDi2krwi0zIL7-aRDuf6wBnDO241SKS-pE",
   authDomain:        "ops-manager-v6.firebaseapp.com",
   projectId:         "ops-manager-v6",
   storageBucket:     "ops-manager-v6.firebasestorage.app",
-  messagingSenderId: "BURAYA_SENDER_ID",
-  appId:             "BURAYA_APP_ID"
+  messagingSenderId: "632505329655",
+  appId:             "1:632505329655:web:7a13124f8b897bdd1f70f2"
 };

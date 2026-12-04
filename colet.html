@@ -230,6 +230,27 @@
   .btn-danger:hover { background: var(--danger); color: white; }
   .btn-full { width: 100%; justify-content: center; }
 
+  /* Şablonun gönderileceği e-posta adresleri (bilgi + tek tıkla kopyala) */
+  .mail-bilgi { margin-top: 12px; padding: 10px 12px; background: var(--surface2);
+    border: 1px solid var(--border); border-left: 3px solid var(--accent2); border-radius: 8px; }
+  .mail-bilgi .mb-baslik { font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--accent2); margin-bottom: 8px; }
+  .mail-bilgi .mb-yok { font-size: 0.8rem; color: var(--text-muted); }
+  .mail-bilgi .mb-adresler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mail-bilgi .mb-adres { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; cursor: pointer; }
+  .mail-bilgi .mb-adres:hover { border-color: var(--accent2); color: var(--accent2); }
+  .mail-bilgi .mb-adres .mb-ik { font-family: 'IBM Plex Sans', sans-serif; font-size: 0.7rem; color: var(--text-muted); }
+  .mail-bilgi .mb-adres.kopyalandi { border-color: var(--success); color: var(--success); }
+  .mail-bilgi .mb-adres.kopyalandi .mb-ik { color: var(--success); }
+  .mail-bilgi .mb-alt { display: flex; gap: 12px; margin-top: 8px; }
+  .mail-bilgi .mb-link { background: none; border: none; padding: 0; cursor: pointer;
+    font-size: 0.76rem; color: var(--text-muted); text-decoration: underline; }
+  .mail-bilgi .mb-link:hover { color: var(--accent2); }
+  .mail-bilgi input { width: 100%; margin-top: 4px; }
+  .mail-bilgi .mb-hata { font-size: 0.76rem; color: var(--danger); margin-top: 6px; }
+
   /* AI CHAT */
 
   /* The document canvas */
@@ -734,6 +755,7 @@
       <div class="panel-section">
         <div class="section-label">Şablonlar</div>
         <button id="btn-sablon-top" class="btn btn-primary" onclick="openSablonModal()">📄 Şablondan Seç</button>
+        <div id="mail-bilgi" class="mail-bilgi" style="display:none"></div>
       </div>
 
       <!-- FIELDS -->
@@ -1438,6 +1460,7 @@ function clearForm() {
   ['f-tarih','f-konu','f-alici','f-metin'].forEach(id => {
     document.getElementById(id).value = '';
   });
+  mailBilgiGoster('');
   updatePreview();
   showToast('Form temizlendi');
 }
@@ -1577,6 +1600,7 @@ function loadTemplate(id) {
   document.getElementById('f-alici').value = f.alici || '';
   document.getElementById('f-metin').value = f.metin || '';
 
+  mailBilgiGoster('');
   updatePreview();
   switchTab('compose');
   showToast('Şablon yüklendi: ' + t.name);
@@ -1709,6 +1733,115 @@ function escH(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ─── ŞABLONUN GÖNDERİLECEĞİ E-POSTA ADRESLERİ ─────────────
+/* Adresler dosyanın içinde değil, Firestore'da (uatr_ayar/genel →
+   sablonMail) durur; giriş yapmadan görülemez. Anahtar şablon tipidir
+   (ör. "ltfm_gat"); MEYDAN OLURU'da meydana göre ayrılır
+   (ör. "meydan_oluru_LTCG"). Değiştirmek yalnızca yöneticiye açıktır
+   (Firestore kuralı). */
+let sablonMailListesi = {};
+let mailAnahtar = '', mailEtiket = '';
+const MAIL_DESEN = /^[^\s@;,<>"']+@[^\s@;,<>"']+\.[^\s@;,<>"']+$/;
+
+function mailAdresleri(anahtar) {
+  const v = sablonMailListesi && sablonMailListesi[anahtar];
+  return Array.isArray(v) ? v.filter(a => typeof a === 'string' && MAIL_DESEN.test(a)) : [];
+}
+
+function mailBilgiGoster(anahtar, etiket) {
+  mailAnahtar = anahtar || '';
+  mailEtiket = etiket || '';
+  const kutu = document.getElementById('mail-bilgi');
+  if (!kutu) return;
+  if (!mailAnahtar) { kutu.style.display = 'none'; kutu.innerHTML = ''; return; }
+  const liste = mailAdresleri(mailAnahtar);
+  let h = '<div class="mb-baslik">📧 Gönderilecek adres — ' + escH(mailEtiket) + '</div>';
+  if (liste.length) {
+    h += '<div class="mb-adresler">' + liste.map((a, i) =>
+      '<button type="button" class="mb-adres" title="Kopyalamak için tıklayın" onclick="mailKopyala(' + i + ', this)">' +
+      escH(a) + ' <span class="mb-ik">kopyala</span></button>').join('') + '</div>';
+  } else {
+    h += '<div class="mb-yok">Bu şablon için kayıtlı e-posta adresi yok.</div>';
+  }
+  h += '<div class="mb-alt">';
+  if (liste.length > 1) h += '<button type="button" class="mb-link" onclick="mailKopyala(-1, this)">Hepsini kopyala</button>';
+  h += '<button type="button" class="mb-link" onclick="mailDuzenle()">' + (liste.length ? 'Adresleri değiştir' : 'Adres ekle') + '</button>';
+  h += '</div>';
+  kutu.innerHTML = h;
+  kutu.style.display = 'block';
+}
+
+async function mailKopyala(i, dugme) {
+  const liste = mailAdresleri(mailAnahtar);
+  const metin = i < 0 ? liste.join('; ') : liste[i];
+  if (!metin) return;
+  let tamam = false;
+  try { await navigator.clipboard.writeText(metin); tamam = true; }
+  catch (e) {
+    // Eski tarayıcılar için yedek yol
+    const t = document.createElement('textarea');
+    t.value = metin; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { tamam = document.execCommand('copy'); } catch (e2) {}
+    t.remove();
+  }
+  if (!tamam) { showToast('Kopyalanamadı — adresi elle seçip kopyalayın'); return; }
+  if (dugme && i >= 0) {
+    dugme.classList.add('kopyalandi');
+    const ik = dugme.querySelector('.mb-ik');
+    if (ik) ik.textContent = 'kopyalandı ✓';
+    setTimeout(() => { dugme.classList.remove('kopyalandi'); if (ik) ik.textContent = 'kopyala'; }, 1600);
+  }
+  showToast(i < 0 ? 'Adreslerin hepsi kopyalandı ✓' : 'Kopyalandı: ' + metin);
+}
+
+function mailDuzenle() {
+  const kutu = document.getElementById('mail-bilgi');
+  if (!kutu || !mailAnahtar) return;
+  kutu.innerHTML =
+    '<div class="mb-baslik">📧 Gönderilecek adres — ' + escH(mailEtiket) + '</div>' +
+    '<input type="text" id="mail-giris" placeholder="ornek@kurum.gov.tr; ikinci@kurum.gov.tr" spellcheck="false">' +
+    '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Birden fazla adresi noktalı virgül ya da virgülle ayırın. Boş bırakıp kaydederseniz adres silinir.</div>' +
+    '<div class="mb-hata" id="mail-hata" style="display:none"></div>' +
+    '<div class="mb-alt"><button type="button" class="btn btn-primary" style="padding:6px 12px" id="mail-kaydet-btn" onclick="mailKaydet()">Kaydet</button>' +
+    '<button type="button" class="btn btn-outline" style="padding:6px 12px" onclick="mailBilgiGoster(mailAnahtar, mailEtiket)">Vazgeç</button></div>';
+  const g = document.getElementById('mail-giris');
+  g.value = mailAdresleri(mailAnahtar).join('; ');
+  g.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); mailKaydet(); }
+    if (e.key === 'Escape') { e.preventDefault(); mailBilgiGoster(mailAnahtar, mailEtiket); }
+  });
+  g.focus();
+}
+
+async function mailKaydet() {
+  const g = document.getElementById('mail-giris');
+  const hata = document.getElementById('mail-hata');
+  const btn = document.getElementById('mail-kaydet-btn');
+  if (!g) return;
+  const parcalar = g.value.split(/[;,\s]+/).map(s => s.trim()).filter(Boolean);
+  const yanlis = parcalar.filter(a => !MAIL_DESEN.test(a));
+  if (yanlis.length) {
+    hata.textContent = 'Geçerli bir e-posta adresi değil: ' + yanlis.join(', ');
+    hata.style.display = 'block';
+    return;
+  }
+  const liste = Array.from(new Set(parcalar)).slice(0, 10);
+  btn.disabled = true; btn.textContent = 'Kaydediliyor…';
+  try {
+    await window.coletMailKaydet(mailAnahtar, liste);
+    sablonMailListesi = Object.assign({}, sablonMailListesi, { [mailAnahtar]: liste });
+    mailBilgiGoster(mailAnahtar, mailEtiket);
+    showToast(liste.length ? 'Adres kaydedildi ✓' : 'Adres silindi');
+  } catch (e) {
+    const izinYok = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+    hata.textContent = izinYok ? 'Adresleri yalnızca yönetici değiştirebilir.'
+                               : 'Kaydedilemedi: ' + ((e && e.message) || e);
+    hata.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Kaydet';
+  }
 }
 
 async function fetchFlightData() {
@@ -2048,6 +2181,7 @@ function applySablon() {
 
   let metin = '';
   let alici = '';
+  let meydanIcao = '';   // MEYDAN OLURU'da e-posta adresleri meydana göre ayrılır
 
   if (tip === 'ltba_bakim') {
     metin = `Şirketimiz temsilinde bulunan ${tescil} tescilli uçağımıza ${tarih} tarihinde ${hangar} tarafından rutin bakım kontrol yapılması için mühür açma/kapama müsaadesi verilmesi hususunda gereğini arz ederiz.`;
@@ -2088,6 +2222,7 @@ function applySablon() {
         icaoKod = findIcao(manualName) || manualName.toUpperCase();
       }
       lastTaahhutAciklama = (icaoKod + ' MEYDAN OLURU').trim();
+      meydanIcao = String(icaoKod || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       lastSablonTarih = '';
     } catch(err) {
       console.error('MEYDAN OLURU preview error:', err);
@@ -2196,6 +2331,14 @@ Konuyu bilgilerinize sunar, gereğini arz ederim.`;
 
   if (metin) document.getElementById('f-metin').value = metin;
   if (alici) document.getElementById('f-alici').value = alici;
+
+  // Bu şablonun gönderileceği e-posta adreslerini göster
+  if (metin) {
+    const secenek = document.querySelector('#sablon-tip option:checked');
+    const ad = secenek ? secenek.textContent.trim() : tip;
+    if (tip === 'meydan_oluru') mailBilgiGoster(meydanIcao ? 'meydan_oluru_' + meydanIcao : '', ad + (meydanIcao ? ' — ' + meydanIcao : ''));
+    else mailBilgiGoster(tip, ad);
+  }
 
   updatePreview();
   closeSablonModal();
@@ -2635,6 +2778,14 @@ setTimeout(fitPreview, 600);
 <script src="firebase-ayar.js"></script>
 <script type="module">
   import './ortak.js';
+  import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  // Şablon e-posta adresini Firestore'a yazar (kural: yalnızca yönetici yazabilir).
+  // merge: antet ve Apps Script adresi gibi diğer alanlar korunur.
+  window.coletMailKaydet = async function (anahtar, liste) {
+    if (!/^[a-z_]+[A-Z0-9_]*$/.test(anahtar)) throw new Error('Geçersiz şablon anahtarı');
+    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'), { sablonMail: { [anahtar]: liste } }, { merge: true });
+  };
 
   // Bilgi çubuğu için küçük yardımcılar (eski güncelleme kodundan kalan kutuyu kullanır)
   window.coletInfoKapat = function () {
@@ -2654,6 +2805,7 @@ setTimeout(fitPreview, 600);
     try {
       const ayar = await UATR.gizliAyarlar();
       DEFAULT_LETTERHEAD  = ayar.antet || '';
+      sablonMailListesi   = (ayar.sablonMail && typeof ayar.sablonMail === 'object') ? ayar.sablonMail : {};
       letterheadDataURL   = DEFAULT_LETTERHEAD;
       coletBaslat();
     } catch (e) {

@@ -163,9 +163,12 @@
     }
     btn.disabled = true; btn.textContent = 'Kaydediliyor…';
     try {
+      // merge: kayıttaki diğer alanlar (ör. CoLet'te girilen şablon e-posta
+      // adresleri, sablonMail) silinmesin, yalnızca bu alanlar güncellensin.
       await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'),
                    { antet: antetData, appsScriptUrl: url, guncelleyen: u.email,
-                     guncellemeZamani: new Date().toISOString() });
+                     guncellemeZamani: new Date().toISOString() },
+                   { merge: true });
       goster('Kaydedildi. CoLet ve ApiX bundan sonra bu ayarları kullanacak.', true);
     } catch (e) {
       goster('Kaydedilemedi: ' + e.message +

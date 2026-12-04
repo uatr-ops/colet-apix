@@ -123,6 +123,8 @@
     font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
     font-size: 3.4rem; line-height: 1; color: var(--accent); letter-spacing: 1px;
   }
+  .kart .ad { min-height: 66px; display: flex; align-items: center; justify-content: center; }
+  .kart .ad .logo { display: block; height: 84px; width: auto; margin: -10px 0 -8px; }
   .kart .alt {
     margin-top: 12px; color: var(--text-muted);
     font-family: 'IBM Plex Mono', monospace; font-size: .72rem;
@@ -134,6 +136,8 @@
     .kartlar { grid-template-columns: 1fr; }
     .kart { padding: 34px 22px; }
     .kart .ad { font-size: 2.6rem; }
+    .kart .ad { min-height: 52px; }
+    .kart .ad .logo { height: 66px; margin: -8px 0 -6px; }
     #uatr-bar { gap: 12px; padding: 10px 14px; flex-wrap: wrap; }
     .ub-mail { max-width: 120px; }
   }
@@ -170,7 +174,7 @@
         <div class="aciklama">Resmi yazışmalarınızı antetli kağıt üzerinde hazırlar, PDF olarak indirir ve Drive'a kaydeder.</div>
       </a>
       <a class="kart" href="apix.html">
-        <div class="ad">ApiX</div>
+        <div class="ad"><img class="logo" src="apix-logo-koyu.png" alt="ApiX" width="413" height="240"></div>
         <div class="alt">Vize ve Giriş Kontrolü</div>
         <div class="aciklama">Belgelerden mürettebat ve yolcu bilgilerini okur, vize ve pasaport durumunu kontrol eder, Excel'e aktarır.</div>
       </a>

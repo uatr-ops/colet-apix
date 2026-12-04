@@ -229,30 +229,68 @@ async function girisAnahtari() {
 /* Apps Script'e istek: her zaman POST, gövdede JSON. Giriş anahtarı
    adres satırına değil gövdeye konur (tarayıcı geçmişine düşmez).
    "text/plain" türü bilerek seçildi: tarayıcı ön kontrol (CORS
-   preflight) yapmaz, Apps Script de cevabı okunabilir şekilde döner. */
+   preflight) yapmaz, Apps Script de cevabı okunabilir şekilde döner.
+
+   Süre sınırı: bazı tarayıcılarda Apps Script isteği arada bir hiç
+   cevap almadan asılı kalabiliyor. İstek belli bir sürede bitmezse
+   kesilir. Yalnızca OKUYAN işlemler (sayı, uçuş, liste, Bakanlık
+   sayfası) bir kez kendiliğinden yeniden denenir; YAZAN işlemler
+   (TAAHHÜT kaydı, Drive yüklemesi) iki kez yazılmasın diye
+   yeniden denenmez, kullanıcıya bildirilir.                    */
+const OKUYAN_ISLEMLER = ['nextsayi', 'refs', 'ucuslistesi', 'mfa'];
+
 async function api(islem, veri) {
   const url = await apiAdresi();
   if (!url) throw new Error('Apps Script adresi ayarlı değil (kurulum sayfası).');
-  const govde = Object.assign({}, veri || {}, { action: islem, token: await girisAnahtari() });
-  let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(govde),
-      cache: 'no-store',
-      credentials: 'omit'
-    });
-  } catch (e) {
-    throw new Error('Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.');
+  const okuyan = OKUYAN_ISLEMLER.indexOf(islem) >= 0;
+  const sure = okuyan ? 40000 : 90000;
+  const denemeSayisi = okuyan ? 2 : 1;
+  let sonHata = null;
+
+  for (let deneme = 1; deneme <= denemeSayisi; deneme++) {
+    const govde = Object.assign({}, veri || {}, { action: islem, token: await girisAnahtari() });
+    const kesici = new AbortController();
+    const zamanlayici = setTimeout(() => kesici.abort(), sure);
+    try {
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(govde),
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: kesici.signal
+        });
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        throw new Error('Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.');
+      }
+      if (!res.ok) throw new Error('Sunucu yanıt vermedi (HTTP ' + res.status + ').');
+      let d;
+      try { d = await res.json(); }
+      catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        throw new Error('Sunucudan beklenmeyen yanıt geldi.');
+      }
+      if (d && d.yetki === false) {
+        const h = new Error('Yetkisiz: oturum geçersiz ya da bu hesabın erişimi yok. Çıkış yapıp yeniden girin.');
+        h.yetki = true;
+        throw h;
+      }
+      return d;
+    } catch (e) {
+      if (e && e.yetki) throw e;
+      sonHata = (e && e.name === 'AbortError')
+        ? new Error('Sunucu ' + (sure / 1000) + ' saniye içinde yanıt vermedi.' +
+                    (okuyan ? '' : ' İşlem yine de tamamlanmış olabilir; tekrar denemeden önce kontrol edin.'))
+        : e;
+      if (deneme < denemeSayisi) console.warn('[UATR] ' + islem + ' yeniden deneniyor: ' + sonHata.message);
+    } finally {
+      clearTimeout(zamanlayici);
+    }
   }
-  if (!res.ok) throw new Error('Sunucu yanıt vermedi (HTTP ' + res.status + ').');
-  let d;
-  try { d = await res.json(); } catch (e) { throw new Error('Sunucudan beklenmeyen yanıt geldi.'); }
-  if (d && d.yetki === false) {
-    throw new Error('Yetkisiz: oturum geçersiz ya da bu hesabın erişimi yok. Çıkış yapıp yeniden girin.');
-  }
-  return d;
+  throw sonHata;
 }
 
 /* Sayfaya HTML olarak basılacak her dış veriyi (tablodan, belgeden

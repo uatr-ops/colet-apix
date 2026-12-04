@@ -3057,6 +3057,16 @@ if (typeof module !== 'undefined') module.exports = GV;
     var checks = [function (t) { return GV.parsePage(t).count >= (window.GT_VISA_MIN || 150); }, function (t) { return !!GV.parseIdPage(t); }, function (t) { return !!GV.parseValidityPage(t); }];
     var urls = [GV.SOURCE.url, GV.ENTRY_SRC.idUrl, GV.ENTRY_SRC.valUrl], got = await Promise.all(urls.map(function (u, k) { return getPage(u, checks[k]).catch(function () { return null; }); }));
     btn.disabled = false;
+    /* sayfalar geldikten sonraki islemde bir hata olursa ekran "okunuyor…" yazisinda takili kalmasin */
+    try { visaUpdateSonuc(got); }
+    catch (err) {
+      note('visaStatus', '');
+      note('visaFail', 'Sayfalar alındı ama işlenirken bir hata oluştu: ' + ((err && err.message) || err) + '. Lütfen bu mesajın ekran görüntüsünü gönderin; şimdilik sayfaların yazısını kopyalayıp aşağıya yapıştırarak güncelleyebilirsiniz.', 'err');
+      $('visaPaste').hidden = false;
+      console.error(err);
+    }
+  }
+  function visaUpdateSonuc(got) {
     var okV = got[0] ? applyVisaPage(got[0], true) : false, e1 = got[1] ? applyEntryPages(got[1]) : '', e2 = got[2] ? applyEntryPages(got[2]) : '', parts = [];
     if (okV) parts.push(S.visaMsg.text); if (e1) parts.push(e1); if (e2) parts.push(e2);
     var miss = [okV ? '' : 'vize sayfası', e1 ? '' : 'kimlikle giriş sayfası', e2 ? '' : 'pasaport geçerlilik sayfası'].filter(Boolean);

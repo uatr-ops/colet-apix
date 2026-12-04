@@ -232,9 +232,11 @@ async function girisAnahtari() {
    preflight) yapmaz, Apps Script de cevabı okunabilir şekilde döner.
 
    Süre sınırı: bazı tarayıcılarda Apps Script isteği arada bir hiç
-   cevap almadan asılı kalabiliyor. İstek belli bir sürede bitmezse
-   kesilir. Yalnızca OKUYAN işlemler (sayı, uçuş, liste, Bakanlık
-   sayfası) bir kez kendiliğinden yeniden denenir; YAZAN işlemler
+   cevap almadan asılı kalabiliyor (çoğunlukla bir süre kullanılmadıktan
+   sonraki ilk istek). Apps Script normalde 1–9 saniyede cevap verir;
+   istek belli bir sürede bitmezse kesilir. Yalnızca OKUYAN işlemler
+   (sayı, uçuş, liste, Bakanlık sayfası) üç kereye kadar kendiliğinden
+   yeniden denenir; YAZAN işlemler
    (TAAHHÜT kaydı, Drive yüklemesi) iki kez yazılmasın diye
    yeniden denenmez, kullanıcıya bildirilir.                    */
 const OKUYAN_ISLEMLER = ['nextsayi', 'refs', 'ucuslistesi', 'mfa'];
@@ -243,8 +245,8 @@ async function api(islem, veri) {
   const url = await apiAdresi();
   if (!url) throw new Error('Apps Script adresi ayarlı değil (kurulum sayfası).');
   const okuyan = OKUYAN_ISLEMLER.indexOf(islem) >= 0;
-  const sure = okuyan ? 40000 : 90000;
-  const denemeSayisi = okuyan ? 2 : 1;
+  const sure = !okuyan ? 90000 : (islem === 'mfa' ? 30000 : 20000);
+  const denemeSayisi = okuyan ? 3 : 1;
   let sonHata = null;
 
   for (let deneme = 1; deneme <= denemeSayisi; deneme++) {

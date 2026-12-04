@@ -1347,7 +1347,7 @@ function updatePreview() {
       const upper = l.toUpperCase();
       return (i === lines.length - 1 && !upper.endsWith(';')) ? upper + ';' : upper;
     });
-    aliciEl.innerHTML = formatted.join('<br>');
+    aliciEl.innerHTML = formatted.map(escH).join('<br>');
   } else {
     aliciEl.innerHTML = '—';
   }
@@ -1598,7 +1598,7 @@ function renderTemplateList() {
   }
   list.innerHTML = templates.map(t => `
     <div class="template-item">
-      <span class="t-name">📄 ${t.name}</span>
+      <span class="t-name">📄 ${escH(t.name)}</span>
       <button class="btn btn-outline" style="padding:5px 12px;font-size:0.75rem;" onclick="loadTemplate(${t.id})">Yükle</button>
       <button class="t-del" onclick="event.stopPropagation();deleteTemplate(${t.id})">🗑</button>
     </div>
@@ -1701,8 +1701,15 @@ function parseSmartDate(val) {
 }
 
 // ─── FLIGHT WATCH VERİ ÇEKİCİ ────────────────────────────
-let FW_API_URL = '';           // Firestore'dan gelir (uatr_ayar/genel.appsScriptUrl)
+// Apps Script adresi ve giriş anahtarı ortak.js'te (UATR.api) yönetilir.
 let flightData = null; // Çekilen uçuş verisi
+
+// Tablodan gelen metni sayfaya HTML olarak basmadan önce zararsız hale getirir
+function escH(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 async function fetchFlightData() {
   const btn = document.getElementById('fw-getir-btn');
@@ -1721,11 +1728,8 @@ async function fetchFlightData() {
   status.textContent = 'Flight Watch 2026 okunuyor...';
 
   try {
-    const apiUrl = FW_API_URL + '?refs=' + encodeURIComponent(targetRefs.join(',')) + (meydan ? '&meydan=' + meydan : '');
-    const resp = await fetch(apiUrl);
-    if (!resp.ok) throw new Error('API erişilemedi (HTTP ' + resp.status + ')');
-
-    const result = await resp.json();
+    const result = await UATR.api('refs', { refs: targetRefs, meydan: meydan });
+    if (result.error) throw new Error(result.error);
     const schedule = result.schedule || [];
     const aircraft = result.aircraft || {};
     const airport = meydan || result.airport || '';
@@ -1779,15 +1783,15 @@ function buildFlightTableHTML(data) {
   data.schedule.forEach(row => {
     const isArrival = row.to && row.to.toUpperCase() === data.airport.toUpperCase();
     html += `<tr>`;
-    html += `<td style="padding:3px 5px;">${row.dep_date||''}</td>`;
-    html += `<td style="padding:3px 5px;">${row.csign||''}</td>`;
-    html += `<td style="padding:3px 5px;">${row.from||''}</td>`;
-    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.stdz||''}</td>`;
-    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.to||''}</td>`;
-    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${row.staz||''}</td>`;
-    html += `<td style="padding:3px 5px;text-align:center;">${row.pax||''}</td>`;
-    html += `<td style="padding:3px 5px;text-align:center;">${row.crw||''}</td>`;
-    html += `<td style="padding:3px 5px;">${row.ref||''}</td>`;
+    html += `<td style="padding:3px 5px;">${escH(row.dep_date)}</td>`;
+    html += `<td style="padding:3px 5px;">${escH(row.csign)}</td>`;
+    html += `<td style="padding:3px 5px;">${escH(row.from)}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${escH(row.stdz)}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${escH(row.to)}</td>`;
+    html += `<td style="padding:3px 5px;${isArrival?'font-weight:bold;':''}">${escH(row.staz)}</td>`;
+    html += `<td style="padding:3px 5px;text-align:center;">${escH(row.pax)}</td>`;
+    html += `<td style="padding:3px 5px;text-align:center;">${escH(row.crw)}</td>`;
+    html += `<td style="padding:3px 5px;">${escH(row.ref)}</td>`;
     html += `</tr>`;
   });
   html += `</table>`;
@@ -1802,7 +1806,7 @@ function buildFlightTableHTML(data) {
   acRows.forEach(([label, val]) => {
     if (!val) return;
     html += `<tr><td style="padding:2px 12px 2px 0;font-weight:bold;font-size:10.5px;">${label}</td>`;
-    html += `<td style="padding:2px 0;">${val}</td></tr>`;
+    html += `<td style="padding:2px 0;">${escH(val)}</td></tr>`;
   });
   html += `</table>`;
   return html;
@@ -1984,7 +1988,7 @@ function sablonAutocomplete2(inputId, histKey) {
   const matches = val ? hist.filter(x => x.toLowerCase().includes(val)) : hist;
   if (matches.length === 0) { sugDiv.style.display = 'none'; return; }
   sugDiv.innerHTML = matches.map(m =>
-    `<div class="sablon-sug-item" onclick="selectSug2('${inputId}','${histKey}',this.textContent)">${m}</div>`
+    `<div class="sablon-sug-item" onclick="selectSug2('${inputId}','${histKey}',this.textContent)">${escH(m)}</div>`
   ).join('');
   sugDiv.style.display = 'block';
 }
@@ -2019,7 +2023,7 @@ function sablonAutocomplete(inputId, histKey) {
   if (matches.length === 0) { sugDiv.style.display = 'none'; return; }
 
   sugDiv.innerHTML = matches.map(m =>
-    `<div class="sablon-sug-item" onclick="selectSug('${inputId}','${histKey}',this.textContent)">${m}</div>`
+    `<div class="sablon-sug-item" onclick="selectSug('${inputId}','${histKey}',this.textContent)">${escH(m)}</div>`
   ).join('');
   sugDiv.style.display = 'block';
 }
@@ -2247,45 +2251,17 @@ function yollukCevap(evet) {
 }
 
 // ─── DRIVE'A YÜKLE ───────────────────────────────────────
-function uploadToDrive(doc, fileName) {
+// Kimlikli istekle gönderilir; bildirim yüklemenin gerçek sonucunu gösterir.
+async function uploadToDrive(doc, fileName) {
   try {
     const base64 = doc.output('datauristring').split(',')[1];
-
-    // Gizli iframe + form POST → CORS'a takılmaz
-    let iframe = document.getElementById('drive-upload-frame');
-    if (!iframe) {
-      iframe = document.createElement('iframe');
-      iframe.id = 'drive-upload-frame';
-      iframe.name = 'drive-upload-frame';
-      iframe.style.display = 'none';
-      document.body.appendChild(iframe);
-    }
-
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = FW_API_URL;
-    form.target = 'drive-upload-frame';
-    form.style.display = 'none';
-
-    const addField = (name, value) => {
-      const ta = document.createElement('textarea');
-      ta.name = name;
-      ta.value = value;
-      form.appendChild(ta);
-    };
-    addField('action', 'uploadpdf');
-    addField('fileName', fileName);
-    addField('data', base64);
-
-    document.body.appendChild(form);
-    form.submit();
-    setTimeout(() => form.remove(), 2000);
-
-    // Yükleme bildirimi
-    setTimeout(() => showToast('☁️ Drive\'a yüklendi ✓'), 1800);
-
+    const r = await UATR.api('uploadpdf', { fileName: fileName, data: base64 });
+    if (!r.ok) throw new Error(r.error || 'bilinmeyen hata');
+    showToast('☁️ Drive\'a yüklendi ✓' + (r.replaced ? ' (eski sürüm çöpe taşındı)' : ''));
   } catch (err) {
     console.warn('Drive yükleme hatası:', err.message);
+    if (window.coletInfo) coletInfo('Drive\'a yüklenemedi: ' + err.message + ' — PDF bilgisayarınıza indi, gerekirse elle yükleyin.', true);
+    else showToast('❌ Drive\'a yüklenemedi: ' + err.message);
   }
 }
 
@@ -2332,10 +2308,8 @@ async function fetchTemplateData(tip) {
   status.textContent = '⏳ Çekiliyor...';
 
   try {
-    const url = FW_API_URL + '?refs=' + encodeURIComponent(targetRefs.join(','));
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const result = await resp.json();
+    const result = await UATR.api('refs', { refs: targetRefs });
+    if (result.error) throw new Error(result.error);
     const sch = result.schedule || [];
     if (sch.length === 0) throw new Error('REF bulunamadı');
 
@@ -2394,9 +2368,7 @@ async function fetchUcusListesi() {
   status.textContent = 'Service Orders okunuyor...';
 
   try {
-    const resp = await fetch(FW_API_URL + '?action=ucuslistesi&ay=' + ay);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const data = await resp.json();
+    const data = await UATR.api('ucuslistesi', { ay: ay });
     if (data.error) throw new Error(data.error);
     const rows = data.rows || [];
     if (rows.length === 0) throw new Error('Bu ayda LTBA uçuşu bulunamadı');
@@ -2459,11 +2431,11 @@ async function generateUcusTablosuPDF() {
     sayfalar[p].forEach(function(r, idx) {
       const bgc = idx % 2 === 0 ? '' : 'background:#f5f5f5;';
       html += '<tr style="' + bgc + '">' +
-        '<td style="padding:3px;">' + (r.client || '') + '</td>' +
-        '<td style="padding:3px;">' + (r.reg || '') + '</td>' +
-        '<td style="padding:3px;">' + (r.actype || '') + '</td>' +
-        '<td style="padding:3px;text-align:center;">' + (r.arr || '') + '</td>' +
-        '<td style="padding:3px;text-align:center;">' + (r.dep || '') + '</td></tr>';
+        '<td style="padding:3px;">' + escH(r.client) + '</td>' +
+        '<td style="padding:3px;">' + escH(r.reg) + '</td>' +
+        '<td style="padding:3px;">' + escH(r.actype) + '</td>' +
+        '<td style="padding:3px;text-align:center;">' + escH(r.arr) + '</td>' +
+        '<td style="padding:3px;text-align:center;">' + escH(r.dep) + '</td></tr>';
     });
     html += '</table>';
     if (sayfalar.length > 1) {
@@ -2552,20 +2524,15 @@ async function taahhutCevap(evet, forceMode) {
   status.textContent = '⏳ Kaydediliyor...';
 
   try {
-    let url = FW_API_URL + '?action=savetaahhut'
-      + '&reg=' + encodeURIComponent(reg)
-      + '&sira=' + encodeURIComponent(sira)
-      + '&aciklama=' + encodeURIComponent(aciklama);
-    if (forceMode) url += '&mode=' + forceMode;
-
-    const resp = await fetch(url);
-    const data = await resp.json();
+    const data = await UATR.api('savetaahhut', {
+      reg: reg, sira: sira, aciklama: aciklama, mode: forceMode || ''
+    });
 
     // Aynı SIRA zaten var → kullanıcıya sor
     if (data.duplicate) {
       status.style.color = '#ffa726';
-      status.innerHTML = `⚠️ <strong>${sira}</strong> numarası zaten kayıtlı:<br>` +
-        `<span style="font-size:0.78rem;color:var(--text-muted);">Satır ${data.row}: ${data.existingReg} — ${data.existingAciklama}</span><br>` +
+      status.innerHTML = `⚠️ <strong>${escH(sira)}</strong> numarası zaten kayıtlı:<br>` +
+        `<span style="font-size:0.78rem;color:var(--text-muted);">Satır ${escH(data.row)}: ${escH(data.existingReg)} — ${escH(data.existingAciklama)}</span><br>` +
         `<div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">` +
         `<button class="btn btn-outline" style="font-size:0.78rem;padding:5px 10px;" onclick="taahhutCevap(true,'update')">Mevcut kaydı güncelle</button>` +
         `<button class="btn btn-outline" style="font-size:0.78rem;padding:5px 10px;" onclick="taahhutCevap(true,'new')">Yine de yeni satır ekle</button>` +
@@ -2613,9 +2580,7 @@ function coletBaslat() {
     const suffixInput = document.getElementById('f-sayi-suffix');
     try {
       suffixInput.placeholder = '⏳';
-      const resp = await fetch(FW_API_URL + '?action=nextsayi');
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const data = await resp.json();
+      const data = await UATR.api('nextsayi');
       if (data.next) {
         suffixInput.value = String(data.next);
         syncSayi();
@@ -2690,7 +2655,6 @@ setTimeout(fitPreview, 600);
       const ayar = await UATR.gizliAyarlar();
       DEFAULT_LETTERHEAD  = ayar.antet || '';
       letterheadDataURL   = DEFAULT_LETTERHEAD;
-      FW_API_URL          = ayar.appsScriptUrl || '';
       coletBaslat();
     } catch (e) {
       coletBaslat();

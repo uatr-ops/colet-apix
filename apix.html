@@ -486,49 +486,7 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
         <summary>Değişiklik kayıtları</summary>
         <div id="changeLog"></div>
       </details>
-      <details class="relay">
-        <summary>Otomatik güncelleme aracısı</summary>
-        <p class="pop-text">Bakanlık sitesi, sayfalarının başka sayfalardan okunmasına izin vermiyor. Kendi Google hesabınızda çalışan küçük bir aracı kurarsanız düğme her seferinde güvenilir şekilde çalışır. Aracı yalnızca mfa.gov.tr sayfalarını okur; ApiX ona yalnızca sayfa adresini gönderir, yolcu bilgisi göndermez. Ücretsizdir. Ekipte bir kişinin kurması yeterlidir: verilen adresi diğer kullanıcılar da kendi ApiX'lerindeki aşağıdaki kutuya yapıştırır.</p>
-        <ol class="relay-steps">
-          <li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> adresinde yeni bir proje açın (şirket ya da kişisel Google hesabınızla).</li>
-          <li>Editördeki kodun tamamını silin, aşağıdaki kodu yapıştırın ve kaydedin.</li>
-          <li>Sağ üstte <b>Dağıt → Yeni dağıtım</b>; tür olarak <b>Web uygulaması</b>. "Şu kullanıcı olarak yürüt": <b>Ben</b>; "Erişimi olanlar": <b>Herkes</b>. <b>Dağıt</b>'a basın, Google'ın istediği izni verin.</li>
-          <li>Verilen <b>Web uygulaması URL'sini</b> (…/exec ile biter) kopyalayıp aşağıdaki kutuya yapıştırın.</li>
-        </ol>
-        <pre class="relay-code" id="relayCode">function doGet(e) {
-  var p = (e &amp;&amp; e.parameter) || {};
-  // ApiX guncellemesi: Drive&#x27;daki ApiX*.html dosyalarindan surum numarasi en yuksek olani
-  if (p.app === &#x27;apix&#x27;) {
-    var it = DriveApp.searchFiles(&#x27;title contains &quot;ApiX&quot; and trashed = false&#x27;), best = null;
-    while (it.hasNext()) {
-      var f = it.next();
-      if (!/^ApiX.*\.html?$/i.test(f.getName())) continue;
-      var html = f.getBlob().getDataAsString(&#x27;UTF-8&#x27;);
-      var m = html.match(/var APIX_VERSION = &#x27;([^&#x27;]+)&#x27;/);
-      if (m &amp;&amp; (!best || m[1] &gt; best.version)) best = { version: m[1], html: html, name: f.getName(), updated: f.getLastUpdated() };
-    }
-    if (!best) return ContentService.createTextOutput(&#x27;ApiX.html bulunamadi&#x27;);
-    if (p.info) {
-      return ContentService.createTextOutput(JSON.stringify({ version: best.version, name: best.name, updated: best.updated }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    return ContentService.createTextOutput(best.html).setMimeType(ContentService.MimeType.TEXT);
-  }
-  // Vize ve giris bilgileri: yalnizca Disisleri Bakanligi sayfalari
-  var url = p.url || &#x27;&#x27;;
-  if (!/^https:\/\/www\.mfa\.gov\.tr\//.test(url)) {
-    return ContentService.createTextOutput(&#x27;Yalnizca mfa.gov.tr sayfalari okunur.&#x27;);
-  }
-  var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
-  return ContentService.createTextOutput(res.getContentText(&#x27;UTF-8&#x27;))
-    .setMimeType(ContentService.MimeType.TEXT);
-}</pre>
-        <div class="pop-actions"><button class="btn" id="relayCopy" type="button">Kodu kopyala</button></div>
-        <label class="field relay-field"><span>Aracı adresi (Web uygulaması URL'si)</span>
-          <input type="text" id="setRelay" spellcheck="false" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-          <small>Boş bırakılırsa ekibin ortak aracısı kullanılır; o da yanıt vermezse herkese açık aracı servisler denenir. Yalnızca kendi aracınızı kurduysanız adresini buraya yazın.</small>
-        </label>
-      </details>
+
       <div class="visa-paste" id="visaPaste" hidden>
           <ol>
             <li>Yukarıdaki bağlantılardan birine tıklayın (vize, kimlikle giriş ya da pasaport geçerliliği); Bakanlık sayfası açılır.</li>
@@ -633,11 +591,6 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
 </aside>
 <datalist id="countryList"></datalist>
 
-<script>
-/* Hafizadaki surum acildiysa onceki sayfanin kutuphaneleri bu pencerede kalmis olur; onlar bu sayfada calismaz
-   (zamanlayicilari silinmistir). Silinir, asagidaki betikler taze olarak yuklenir. */
-if (window.__APIX_BOOTED) ['JSZip', 'XLSX', 'pdfjsLib', 'pdfjsWorker', 'Tesseract', 'setImmediate', 'clearImmediate'].forEach(function (k) { try { delete window[k]; } catch (e) { window[k] = undefined; } });
-</script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -3062,98 +3015,13 @@ if (typeof module !== 'undefined') module.exports = GV;
     refreshVisaStamp(); renderGrid(); refreshVisaPanel();
     return true;
   }
-  /* Bakanlik sitesi baska sitelerden okunmaya izin vermiyor (tarayicinin kaynaklar arasi guvenlik kurali). Once dogrudan,
-     olmazsa herkese acik okuma aracilariyla denenir; araciya yalnizca Bakanlik sayfasinin adresi gider, kisi bilgisi gitmez.
-     Gelen metin sayfanin kendisi mi diye ayrica denetlenir (ulke sayisi, liste basliklari); denetimi gecmeyen metin kullanilmaz. */
-  /* ekibin ortak aracisi (Google Apps Script web uygulamasi); ayarlardan baska bir adres girilirse o kullanilir */
- /* ---- surum ve kendi kendini guncelleme ----
-     Guncel ApiX.html Drive'da durur; ekibin Google aracisi (Apps Script) dosyayi okuyup surum numarasini ve icerigi verir.
-     Tarayici acik olan dosyanin yerine yenisini kendiliginden yazamaz; yeni surum indirilir, kullanici onu acar.
-     Ayarlar, sablonlar ve vize guncellemeleri tarayicida saklandigi icin yeni dosyada da gecerli kalir (Chrome ve Edge). */
-  var APIX_VERSION = '2026.12.03-site';  // site sürümü
-  function relayUrl() { return S.set.relay || DEFAULT_RELAY; }
-  function relayGet(params) { var r = relayUrl(); return r + (r.indexOf('?') >= 0 ? '&' : '?') + params; }
-  function verNewer(a, b) { return String(a || '') > String(b || ''); }
-  /* ---- Kendi kendini guncelleme: Drive'daki yeni surum indirilip tarayicinin hafizasina (IndexedDB) kaydedilir.
-     Bilgisayardaki ApiX dosyasi her acildiginda en basindaki kucuk acilis kodu hafizada daha yeni surum var mi bakar;
-     varsa onu calistirir. Dosyayi degistirmek, indirmek ya da secmek gerekmez; internet yokken de son kurulan surum acilir. ---- */
-  function kvOpen() { return new Promise(function (ok, no) { var r = indexedDB.open('apix', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); }
-  async function kvPut(k, v) {
-    var db = await kvOpen();
-    await new Promise(function (ok, no) { var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = function () { no(t.error); }; t.onabort = function () { no(t.error); }; });
-    db.close();
-  }
-  function isApix(html) { return /var APIX_VERSION\s=\s'(\d{4}\.\d{2}\.\d{2}-\d{4})'/.exec(html); }
+  /* Bakanlik sitesi sayfalarinin baska sitelerden okunmasina izin vermiyor (tarayicinin kaynaklar arasi guvenlik kurali).
+     Sayfalar ekibin kendi arka ucundan (Apps Script, giris kontrollu) istenir: programdan yalnizca sayfanin adi
+     (vize / kimlik / gecerlilik) gider; adres de kisi bilgisi de gitmez. Gelen metnin gercekten o sayfa oldugu ayrica
+     denetlenir (ulke sayisi, liste basliklari); denetimi gecmeyen metin kullanilmaz.
+     Ucuncu taraf okuma aracilari ve eski kendini guncelleme kodu guvenlik nedeniyle kaldirildi: sahte bir sayfa
+     yanlis vize kurali yazdirabilirdi. */
   function idle() { return !S.files.length && !(S.rows && S.rows.length) && !S.busy; }
-  async function fetchApp() {
-    var res = await fetch(relayGet('app=apix&t=' + Date.now()), { cache: 'no-store' }), html = await res.text(), m = isApix(html);
-    if (!m || html.length < 100000 || !/<\/html>\s*$/i.test(html.trim())) throw new Error('bad');
-    return { html: html, version: m[1] };
-  }
-  async function installApp(manual) {
-    var sub = $('appShort'), app;
-    sub.textContent = 'Yeni sürüm kuruluyor…'; sub.className = 'tsub';
-    try {
-      app = await fetchApp();
-      await kvPut('appHtml', app.html);                                    /* once dosya, sonra surum: yarim kurulum acilisi bozmaz */
-      localStorage.setItem('gt.appVer', app.version);
-      localStorage.setItem('gt.justUpdated', JSON.stringify({ from: APIX_VERSION, to: app.version }));
-    } catch (e) {
-      sub.textContent = 'Sürüm ' + APIX_VERSION; sub.className = 'tsub';
-      if (manual) showAppMsg('Yeni sürüm kurulamadı (' + (e && e.message === 'bad' ? 'Drive\'dan gelen dosya eksik ya da ApiX değil' : 'tarayıcı hafızasına kaydedilemedi') + '). İsterseniz dosya olarak indirin.', true, 0, { label: 'İndir', fn: downloadApp });
-      return;
-    }
-    if (idle() || (manual && confirm('Yeni sürüm (' + app.version + ') kuruldu. Açmak için sayfa yenilensin mi? Eklenen belgeler ve tablo silinir; ayarlar ve vize bilgileri kalır.'))) { location.reload(); return; }
-    sub.textContent = 'Sürüm ' + app.version + ' kuruldu · ApiX yazısına tıklayınca açılır'; sub.className = 'tsub just';
-    $('appUpdate').classList.remove('hasnew');
-  }
-  /* yenilendikten sonra bilgi */
-  function afterInstall() {
-    var j = null; try { j = JSON.parse(localStorage.getItem('gt.justUpdated') || 'null'); localStorage.removeItem('gt.justUpdated'); } catch (e) {}
-    if (j && APIX_VERSION === j.to) showAppMsg('ApiX ' + APIX_VERSION + ' sürümüne güncellendi.', false, 8000);
-  }
-  async function checkAppUpdate(manual) {
-    var btn = $('appUpdate'), sub = $('appShort');
-    if (!relayUrl()) { sub.textContent = 'Sürüm ' + APIX_VERSION; return; }
-    if (manual) { btn.disabled = true; sub.textContent = 'Drive\'daki sürüm kontrol ediliyor…'; sub.className = 'tsub'; }
-    try {
-      var res = await fetch(relayGet('app=apix&info=1&t=' + Date.now()), { cache: 'no-store' });
-      var txt = await res.text(), info = null;
-      try { info = JSON.parse(txt); } catch (e) { info = null; }
-      if (!info || !info.version) {
-        sub.textContent = 'Sürüm ' + APIX_VERSION + (manual ? ' · Drive\'dan sürüm bilgisi alınamadı' : '');
-        if (manual) sub.className = 'tsub bad';
-        if (manual) showAppMsg(/bulunamadi/i.test(txt) ? 'Drive\'da adı ApiX ile başlayan bir .html dosyası bulunamadı. Güncel ApiX dosyasını Drive\'a yükleyin.' : 'Google aracısı sürüm bilgisini vermedi. Aracının kodu güncellenmemiş olabilir (vize penceresindeki "Otomatik güncelleme aracısı" bölümündeki yeni kodu yapıştırıp yeniden dağıtın).', true);
-        return;
-      }
-      S.appRemote = info;
-      if (verNewer(info.version, APIX_VERSION)) {
-        sub.textContent = 'Yeni sürüm var: ' + info.version + ' (sizdeki ' + APIX_VERSION + ')'; sub.className = 'tsub attn';
-        btn.classList.add('hasnew');
-        await installApp(manual);                              /* acilista da kendiliginden kurulur; ekran bossa hemen acilir */
-      } else {
-        sub.innerHTML = 'Sürüm ' + APIX_VERSION + ' · <span class="uptodate">En güncel sürüm yüklü</span>'; sub.className = 'tsub';
-        btn.classList.remove('hasnew');
-        if (manual) showAppMsg('ApiX güncel. Drive\'daki sürüm: ' + info.version + '.', false);
-      }
-    } catch (e) {
-      sub.textContent = 'Sürüm ' + APIX_VERSION + (manual ? ' · Drive\'a ulaşılamadı' : '');
-      if (manual) showAppMsg('Google aracısından yanıt alınamadı. En sık nedeni: aracının Drive izni verilmemiş. Apps Script editöründe üstteki "Çalıştır" düğmesine basıp istenen izinleri verin, sonra Dağıt → Dağıtımları yönet → kalem → Yeni sürüm → Dağıt yapın. İnternet bağlantısı yoksa da bu mesaj çıkar.', true);
-    } finally { btn.disabled = false; }
-  }
-  async function downloadApp() {
-    var sub = $('appShort');
-    sub.textContent = 'Yeni sürüm indiriliyor…';
-    var res = await fetch(relayGet('app=apix&t=' + Date.now()), { cache: 'no-store' }), html = await res.text();
-    /* gelen dosya gercekten ApiX mi: surum etiketi ve boyut */
-    var m = /var APIX_VERSION\s=\s'(\d{4}\.\d{2}\.\d{2}-\d{4})'/.exec(html);
-    if (!m || html.length < 100000 || !/<\/html>\s*$/i.test(html.trim())) { showAppMsg('Drive\'dan gelen dosya eksik ya da ApiX değil; indirilmedi.', true); sub.textContent = 'Sürüm ' + APIX_VERSION; return; }
-    var blob = new Blob([html], { type: 'text/html' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'ApiX.html'; document.body.append(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    sub.textContent = 'Sürüm ' + m[1] + ' indirildi'; sub.className = 'tsub just';
-    showAppMsg('Yeni sürüm (' + m[1] + ') indirildi. Tarayıcının indirilenler listesinden ApiX.html dosyasını açın; bu sekmeyi kapatabilirsiniz. Eski dosyayı silip yenisini aynı yere koyarsanız bir dahaki sefere doğrudan onu açarsınız. Ayarlarınız ve vize güncellemeleriniz yeni sürümde de geçerli.', false, 30000);
-  }
   // Mesaj kutusu kendiliginden kapanir: "guncel" bilgisi kisa, indirme talimati ve hatalar daha uzun kalir; fare ustundeyken beklenir
   var appMsgTimer = null, appMsgLeft = 0, appMsgStart = 0;
   function hideAppMsg() { clearTimeout(appMsgTimer); appMsgTimer = null; var b = $('appMsg'); b.classList.add('fade'); setTimeout(function () { if (b.classList.contains('fade')) { b.hidden = true; b.classList.remove('fade'); } }, 400); }
@@ -3164,28 +3032,21 @@ if (typeof module !== 'undefined') module.exports = GV;
     if (act) { ab.textContent = act.label; ab.onclick = function () { act.fn(); }; clearTimeout(appMsgTimer); appMsgTimer = null; appMsgLeft = 0; return; }   /* dugmeli mesaj kendiliginden kapanmaz */
     armAppMsg(ms || (bad ? 20000 : 6000));
   }
-  var DEFAULT_RELAY = 'https://script.google.com/macros/s/AKfycbw4PVxcNBpVo08Kj0Q_tsa97Ga6vuwUpCGA_6UxJqGmWEAEZbdIWnzAOkZLGukWwjfzcg/exec';
-  var RELAYS = [
-    function (u) { return u; },
-    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
-    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
-    function (u) { return 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u); }
-  ];
-  async function getOnce(url) {
-    var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 15000);
-    try { var res = await fetch(url, { cache: 'no-store', signal: ctl.signal }); if (!res.ok) throw new Error('http'); var t = await res.text(); if (t.length < 2000) throw new Error('short'); return t; }
-    finally { clearTimeout(tm); }
-  }
+  var mfaSonHata = '';
   async function getPage(url, ok) {
-    var list = RELAYS.slice(0, 1);
-    /* kullanicinin kendi aracisi (Google Apps Script): en guvenilir yol, dogrudan okumadan hemen sonra denenir */
-    var relay = S.set.relay || DEFAULT_RELAY;
-    if (relay) list.push(function (u) { return relay + (relay.indexOf('?') >= 0 ? '&' : '?') + 'url=' + encodeURIComponent(u); });
-    list = list.concat(RELAYS.slice(1));
-    for (var i = 0; i < list.length; i++) {
-      try { var t = await getOnce(list[i](url)); if (!ok || ok(t)) return t; } catch (e) { /* sonraki yol */ }
+    var ad = url === GV.SOURCE.url ? 'vize' : url === GV.ENTRY_SRC.idUrl ? 'kimlik' : url === GV.ENTRY_SRC.valUrl ? 'gecerlilik' : '';
+    try {
+      if (!ad) throw new Error('bilinmeyen sayfa');
+      if (!window.UATR || !window.UATR.api) throw new Error('oturum henüz hazır değil');
+      var r = await window.UATR.api('mfa', { sayfa: ad });
+      if (!r || !r.ok || typeof r.metin !== 'string') throw new Error((r && r.error) || 'boş yanıt');
+      if (r.metin.length < 2000) throw new Error('sayfa eksik geldi');
+      if (ok && !ok(r.metin)) throw new Error('sayfa beklenen biçimde değil');
+      return r.metin;
+    } catch (e) {
+      mfaSonHata = (e && e.message) || String(e);
+      throw e;
     }
-    throw new Error('unreachable');
   }
   /* guncelleme oldu: dugmenin altindaki tarih yesil yanar */
   function flashUpdated() { var e = $('visaShort'); e.classList.add('just'); setTimeout(function () { e.classList.remove('just'); }, 6000); }
@@ -3206,7 +3067,7 @@ if (typeof module !== 'undefined') module.exports = GV;
     /* tarayicilar baska bir sitenin sayfasini okumayi, o site izin vermedikce engeller */
     $('visaPaste').hidden = false;
     note('visaStatus', parts.length ? '✓ Güncellendi. ' + parts.join(' ') + changesMessage(ch) : '', ch.length ? 'warnmsg' : 'ok');
-    note('visaFail', 'Otomatik okunamadı: ' + miss.join(', ') + '. Bakanlık sitesi sayfalarının başka sayfalardan okunmasına izin vermiyor; herkese açık aracı servisler de yanıt vermedi. ' + ((S.set.relay || DEFAULT_RELAY) ? 'Aracı (Google Apps Script) da yanıt vermedi: web uygulamasının "Erişimi olanlar" ayarının "Herkes" olduğunu kontrol edin. ' : 'Kalıcı çözüm için aşağıdaki "Otomatik güncellemeyi kur" adımlarını bir kez yapın. ') + 'Şimdilik sayfanın yazısını kopyalayıp aşağıya yapıştırarak güncelleyebilirsiniz.', 'err');
+    note('visaFail', 'Otomatik okunamadı: ' + miss.join(', ') + '. Bakanlık sayfaları ekibin Apps Script aracısıyla okunuyor' + (mfaSonHata ? ' (' + mfaSonHata + ')' : '') + '. Şimdilik sayfanın yazısını kopyalayıp aşağıya yapıştırarak güncelleyebilirsiniz.', 'err');
   }
   function refreshVisaPanel() { if (S.visaRow != null) showVisa(rowById(S.visaRow)); }
 
@@ -4189,10 +4050,6 @@ if (typeof module !== 'undefined') module.exports = GV;
       location.reload();
     };
     
-              /* acilista sessiz kontrol: yeni surum varsa dugmenin altinda yazar */
-    var rl = $('setRelay'); rl.value = S.set.relay || ''; rl.placeholder = DEFAULT_RELAY ? 'Ekibin ortak aracısı kullanılıyor' : 'https://script.google.com/macros/s/…/exec';
-    rl.onchange = function () { var v = rl.value.trim(); if (v && !/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { note('visaStatus', 'Aracı adresi https://script.google.com/macros/s/…/exec biçiminde olmalı.', 'err'); return; } S.set.relay = v; saveSettings(); note('visaStatus', v ? 'Aracı adresi kaydedildi. "Vize ve giriş bilgilerini güncelle" düğmesine basın.' : 'Aracı adresi silindi.', 'ok'); };
-    $('relayCopy').onclick = function () { var t = $('relayCode').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('relayCopy').textContent = 'Kopyalandı'; setTimeout(function () { $('relayCopy').textContent = 'Kodu kopyala'; }, 2000); }, function () { var r = document.createRange(); r.selectNodeContents($('relayCode')); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); }); };
     var tf = $('setTpicFix'); tf.value = S.set.tpicFix || '';
     tf.onchange = function () { S.set.tpicFix = tf.value; saveSettings(); };
     $('visitSel').onchange = function (e) {
@@ -4358,7 +4215,6 @@ if (typeof module !== 'undefined') module.exports = GV;
     refreshOutputs(); refreshVisaStamp();
     refreshArrDep(); suggestName(); renderFiles();
   }
-  if (window.__APIX_SKIP && !window.__APIX_BOOTED) return;            /* acilis kodu hafizadaki yeni surumu acacak */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 

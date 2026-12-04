@@ -12,7 +12,8 @@
 import { initializeApp }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged,
-         setPersistence, browserLocalPersistence, signOut }
+         setPersistence, browserLocalPersistence, signOut,
+         updatePassword, reauthenticateWithCredential, EmailAuthProvider }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { getFirestore, doc, getDoc }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
@@ -42,14 +43,145 @@ function ustMenuCiz(aktif, kullanici) {
       ).join('') +
     '</nav>' +
     '<div class="ub-sag">' +
-      '<span class="ub-mail" title="' + (kullanici || '') + '">' + (kullanici || '') + '</span>' +
-      '<button class="ub-cikis" id="ub-cikis">Çıkış</button>' +
+      '<span class="ub-mail" title="' + esc(kullanici) + '">' + esc(kullanici) + '</span>' +
+      '<button class="ub-cikis ub-sifre" id="ub-sifre" type="button">Şifre</button>' +
+      '<button class="ub-cikis" id="ub-cikis" type="button">Çıkış</button>' +
     '</div>';
   document.body.insertBefore(bar, document.body.firstChild);
+  document.getElementById('ub-sifre').onclick = sifrePenceresi;
   document.getElementById('ub-cikis').onclick = async () => {
     await signOut(auth);
     location.href = 'index.html';
   };
+}
+
+/* ─── Şifre değiştirme ─────────────────────────────────────
+   Hesapların e-posta adresleri gerçek posta kutusu olmadığı
+   için "şifremi unuttum" e-postası kullanılamaz. Kullanıcı
+   şifresini burada, mevcut şifresini girerek değiştirir.
+   Aynı hesap OPS Manager'da da kullanıldığı için yeni şifre
+   orada da geçerli olur.                                    */
+const SIFRE_EN_AZ = 6;
+
+function sifreStili() {
+  if (document.getElementById('uatr-sifre-stil')) return;
+  const st = document.createElement('style');
+  st.id = 'uatr-sifre-stil';
+  st.textContent = `
+    .ub-sifre:hover { border-color:#c8a96e !important; color:#c8a96e !important; }
+    #uatr-sifre { position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.6);
+      display:flex; align-items:center; justify-content:center; padding:16px; }
+    #uatr-sifre[hidden] { display:none; }
+    #uatr-sifre .us-kutu { background:#1a1a1a; color:#e8e4dc; border:1px solid #2e2e2e;
+      border-radius:12px; width:100%; max-width:400px; padding:22px 22px 18px;
+      font-family:'Barlow',system-ui,sans-serif; box-shadow:0 12px 40px rgba(0,0,0,.5); }
+    #uatr-sifre h2 { margin:0 0 4px; font-size:1.15rem; color:#c8a96e; font-weight:600; }
+    #uatr-sifre .us-alt { margin:0 0 16px; font-size:.82rem; color:#9a958e; line-height:1.4; }
+    #uatr-sifre label { display:block; font-size:.78rem; color:#9a958e; margin:10px 0 4px; }
+    #uatr-sifre input[type=password], #uatr-sifre input[type=text] { width:100%; box-sizing:border-box;
+      background:#111; color:#e8e4dc; border:1px solid #2e2e2e; border-radius:7px;
+      padding:10px 12px; font-size:1rem; }
+    #uatr-sifre input:focus { outline:none; border-color:#c8a96e; }
+    #uatr-sifre .us-goster { display:flex; align-items:center; gap:8px; margin-top:10px;
+      font-size:.8rem; color:#9a958e; cursor:pointer; }
+    #uatr-sifre .us-mesaj { min-height:1.2em; margin:12px 0 0; font-size:.85rem; line-height:1.4; }
+    #uatr-sifre .us-mesaj.hata { color:#ff8a7a; }
+    #uatr-sifre .us-mesaj.tamam { color:#7fd18b; }
+    #uatr-sifre .us-dugmeler { display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
+    #uatr-sifre button { border-radius:7px; padding:9px 16px; font-size:.9rem; cursor:pointer;
+      font-family:inherit; }
+    #uatr-sifre .us-vazgec { background:none; border:1px solid #2e2e2e; color:#9a958e; }
+    #uatr-sifre .us-tamam { background:#c8a96e; border:1px solid #c8a96e; color:#1a1a1a; font-weight:600; }
+    #uatr-sifre button:disabled { opacity:.5; cursor:default; }
+  `;
+  document.head.appendChild(st);
+}
+
+function sifrePenceresi() {
+  sifreStili();
+  let k = document.getElementById('uatr-sifre');
+  if (!k) {
+    k = document.createElement('div');
+    k.id = 'uatr-sifre';
+    k.setAttribute('role', 'dialog');
+    k.setAttribute('aria-modal', 'true');
+    k.setAttribute('aria-label', 'Şifre değiştir');
+    k.innerHTML =
+      '<form class="us-kutu" novalidate>' +
+        '<h2>Şifre değiştir</h2>' +
+        '<p class="us-alt">Yeni şifre OPS Manager, CoLet ve ApiX\'in hepsinde geçerli olur. ' +
+          'En az ' + SIFRE_EN_AZ + ' karakter; en az bir büyük harf, bir küçük harf ve bir rakam içermeli.</p>' +
+        '<input type="text" name="username" autocomplete="username" hidden>' +
+        '<label for="us-eski">Mevcut şifre</label>' +
+        '<input type="password" id="us-eski" autocomplete="current-password" required>' +
+        '<label for="us-yeni">Yeni şifre</label>' +
+        '<input type="password" id="us-yeni" autocomplete="new-password" required>' +
+        '<label for="us-yeni2">Yeni şifre (tekrar)</label>' +
+        '<input type="password" id="us-yeni2" autocomplete="new-password" required>' +
+        '<label class="us-goster"><input type="checkbox" id="us-goster"> Şifreleri göster</label>' +
+        '<p class="us-mesaj" id="us-mesaj" role="status" aria-live="polite"></p>' +
+        '<div class="us-dugmeler">' +
+          '<button type="button" class="us-vazgec" id="us-vazgec">Kapat</button>' +
+          '<button type="submit" class="us-tamam" id="us-tamam">Şifreyi değiştir</button>' +
+        '</div>' +
+      '</form>';
+    document.body.appendChild(k);
+
+    const form = k.querySelector('form');
+    const $ = id => document.getElementById(id);
+    const mesaj = (m, tur) => { const e = $('us-mesaj'); e.textContent = m; e.className = 'us-mesaj ' + (tur || ''); };
+    const kapat = () => { k.hidden = true; ['us-eski', 'us-yeni', 'us-yeni2'].forEach(i => { $(i).value = ''; }); mesaj(''); };
+
+    $('us-vazgec').onclick = kapat;
+    k.addEventListener('click', e => { if (e.target === k) kapat(); });
+    k.addEventListener('keydown', e => { if (e.key === 'Escape') kapat(); });
+    $('us-goster').onchange = e => {
+      ['us-eski', 'us-yeni', 'us-yeni2'].forEach(i => { $(i).type = e.target.checked ? 'text' : 'password'; });
+    };
+
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const eski = $('us-eski').value, yeni = $('us-yeni').value, yeni2 = $('us-yeni2').value;
+      if (!eski) return mesaj('Mevcut şifrenizi yazın.', 'hata');
+      if (yeni.length < SIFRE_EN_AZ) return mesaj('Yeni şifre en az ' + SIFRE_EN_AZ + ' karakter olmalı.', 'hata');
+      if (!/\p{Lu}/u.test(yeni)) return mesaj('Yeni şifrede en az bir büyük harf olmalı.', 'hata');
+      if (!/\p{Ll}/u.test(yeni)) return mesaj('Yeni şifrede en az bir küçük harf olmalı.', 'hata');
+      if (!/\d/.test(yeni)) return mesaj('Yeni şifrede en az bir rakam olmalı.', 'hata');
+      if (yeni !== yeni2) return mesaj('Yeni şifre ile tekrarı aynı değil.', 'hata');
+      if (yeni === eski) return mesaj('Yeni şifre mevcut şifreyle aynı olamaz.', 'hata');
+      const u = auth.currentUser;
+      if (!u) return mesaj('Oturum kapanmış. Sayfayı yenileyip yeniden girin.', 'hata');
+
+      $('us-tamam').disabled = true;
+      mesaj('Değiştiriliyor…');
+      try {
+        // Firebase, şifre değişikliği için yakın zamanda giriş ister: mevcut şifreyle yeniden doğrula
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, eski));
+        await updatePassword(u, yeni);
+        ['us-eski', 'us-yeni', 'us-yeni2'].forEach(i => { $(i).value = ''; });
+        mesaj('Şifreniz değiştirildi. Başka cihazlarda açık oturumlarınız kapanabilir; ' +
+              'oralarda yeni şifreyle yeniden girin.', 'tamam');
+      } catch (err) {
+        const kod = (err && err.code) || '';
+        const metin = {
+          'auth/wrong-password':       'Mevcut şifre yanlış.',
+          'auth/invalid-credential':   'Mevcut şifre yanlış.',
+          'auth/invalid-login-credentials': 'Mevcut şifre yanlış.',
+          'auth/too-many-requests':    'Çok fazla deneme yapıldı. Birkaç dakika bekleyip yeniden deneyin.',
+          'auth/weak-password':        'Yeni şifre çok zayıf. Daha uzun bir şifre seçin.',
+          'auth/password-does-not-meet-requirements': 'Yeni şifre Firebase şifre kurallarına uymuyor. Daha uzun ve karışık bir şifre deneyin.',
+          'auth/network-request-failed': 'İnternet bağlantısı yok. Bağlantıyı kontrol edip yeniden deneyin.',
+          'auth/user-disabled':        'Bu hesap devre dışı bırakılmış.',
+          'auth/requires-recent-login': 'Güvenlik için çıkış yapıp yeniden girin, sonra tekrar deneyin.'
+        }[kod];
+        mesaj(metin || ('Şifre değiştirilemedi: ' + ((err && err.message) || kod)), 'hata');
+      } finally {
+        $('us-tamam').disabled = false;
+      }
+    };
+  }
+  k.hidden = false;
+  setTimeout(() => document.getElementById('us-eski').focus(), 30);
 }
 
 /* ─── Giriş bekçisi ────────────────────────────────────────
@@ -94,8 +226,45 @@ async function girisAnahtari() {
   return await u.getIdToken();
 }
 
+/* Apps Script'e istek: her zaman POST, gövdede JSON. Giriş anahtarı
+   adres satırına değil gövdeye konur (tarayıcı geçmişine düşmez).
+   "text/plain" türü bilerek seçildi: tarayıcı ön kontrol (CORS
+   preflight) yapmaz, Apps Script de cevabı okunabilir şekilde döner. */
+async function api(islem, veri) {
+  const url = await apiAdresi();
+  if (!url) throw new Error('Apps Script adresi ayarlı değil (kurulum sayfası).');
+  const govde = Object.assign({}, veri || {}, { action: islem, token: await girisAnahtari() });
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(govde),
+      cache: 'no-store',
+      credentials: 'omit'
+    });
+  } catch (e) {
+    throw new Error('Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.');
+  }
+  if (!res.ok) throw new Error('Sunucu yanıt vermedi (HTTP ' + res.status + ').');
+  let d;
+  try { d = await res.json(); } catch (e) { throw new Error('Sunucudan beklenmeyen yanıt geldi.'); }
+  if (d && d.yetki === false) {
+    throw new Error('Yetkisiz: oturum geçersiz ya da bu hesabın erişimi yok. Çıkış yapıp yeniden girin.');
+  }
+  return d;
+}
+
+/* Sayfaya HTML olarak basılacak her dış veriyi (tablodan, belgeden
+   gelen metin) önce bundan geçirin. */
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 window.UATR = {
-  auth, db,
+  auth, db, api, esc,
   sayfayiKoru, girisBekle, gizliAyarlar, apiAdresi, girisAnahtari, ustMenuCiz,
   girisYap: (mail, sifre) => signInWithEmailAndPassword(auth, mail, sifre),
   cikisYap: () => signOut(auth),

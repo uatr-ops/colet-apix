@@ -3055,7 +3055,12 @@ if (typeof module !== 'undefined') module.exports = GV;
     ['tplPop', 'setPop'].forEach(function (id) { $(id).hidden = true; }); $('tplToggle').setAttribute('aria-expanded', 'false'); $('setToggle').setAttribute('aria-expanded', 'false');
     $('visaPop').hidden = false; $('visaUpdate').setAttribute('aria-expanded', 'true');
     var checks = [function (t) { return GV.parsePage(t).count >= (window.GT_VISA_MIN || 150); }, function (t) { return !!GV.parseIdPage(t); }, function (t) { return !!GV.parseValidityPage(t); }];
-    var urls = [GV.SOURCE.url, GV.ENTRY_SRC.idUrl, GV.ENTRY_SRC.valUrl], got = await Promise.all(urls.map(function (u, k) { return getPage(u, checks[k]).catch(function () { return null; }); }));
+    /* uc sayfa sirayla istenir (ayni anda degil): bazi tarayicilarda es zamanli Apps Script istekleri asili kalabiliyor */
+    var urls = [GV.SOURCE.url, GV.ENTRY_SRC.idUrl, GV.ENTRY_SRC.valUrl], adlar = ['vize sayfası', 'kimlikle giriş sayfası', 'pasaport geçerlilik sayfası'], got = [];
+    for (var k = 0; k < urls.length; k++) {
+      note('visaStatus', 'Bakanlık sayfaları okunuyor… (' + (k + 1) + '/3: ' + adlar[k] + ')');
+      got.push(await getPage(urls[k], checks[k]).catch(function () { return null; }));
+    }
     btn.disabled = false;
     /* sayfalar geldikten sonraki islemde bir hata olursa ekran "okunuyor…" yazisinda takili kalmasin */
     try { visaUpdateSonuc(got); }

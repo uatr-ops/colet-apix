@@ -1824,8 +1824,21 @@ let mailAnahtar = '', mailEtiket = '';
 const MAIL_DESEN = /^[^\s@;,<>"']+@[^\s@;,<>"']+\.[^\s@;,<>"']+$/;
 
 /* Kayıt biçimi: { to: [...], cc: [...] }. Eski kayıtlar (düz liste) "Kime" sayılır. */
+/* Manuel eklenen (kayıtlı) bir meydanın adresleri o meydanın kaydında durur:
+   meydanlar.ANAHTAR = {ad, alici, to, cc}. Böylece Firestore kuralı herkese yalnız
+   "meydanlar" alanını açar; diğer şablonların adresleri yönetici yetkisinde kalır.
+   Listede sabit duran meydanların (LTAZ, LTBU, LTAU, LTDB) adresleri sablonMail'de. */
+function ozelMeydanAnahtari(anahtar) {
+  const m = /^meydan_oluru_([A-Z0-9]{2,30})$/.exec(anahtar || '');
+  return (m && !MAKAM_MAP[m[1]]) ? m[1] : '';
+}
+function mailKaydi(anahtar) {
+  const k = ozelMeydanAnahtari(anahtar), m = k && ozelMeydanlar[k];
+  if (m && (Array.isArray(m.to) || Array.isArray(m.cc))) return { to: m.to, cc: m.cc };
+  return sablonMailListesi && sablonMailListesi[anahtar];   // eski kayıt varsa
+}
 function mailAdresleri(anahtar) {
-  const v = sablonMailListesi && sablonMailListesi[anahtar];
+  const v = mailKaydi(anahtar);
   const temiz = l => Array.isArray(l) ? l.filter(a => typeof a === 'string' && MAIL_DESEN.test(a)) : [];
   if (Array.isArray(v)) return { to: temiz(v), cc: [] };
   if (v && typeof v === 'object') return { to: temiz(v.to), cc: temiz(v.cc) };
@@ -1924,8 +1937,14 @@ async function mailKaydet() {
   kayit.cc = Array.from(new Set(cc)).filter(a => kayit.to.indexOf(a) < 0).slice(0, 10);
   btn.disabled = true; btn.textContent = 'Kaydediliyor…';
   try {
-    await window.coletMailKaydet(mailAnahtar, kayit);
-    sablonMailListesi = Object.assign({}, sablonMailListesi, { [mailAnahtar]: kayit });
+    const ozel = ozelMeydanAnahtari(mailAnahtar);
+    if (ozel) {
+      await window.coletMeydanMailKaydet(ozel, kayit);
+      ozelMeydanlar = Object.assign({}, ozelMeydanlar, { [ozel]: Object.assign({}, ozelMeydanlar[ozel], kayit) });
+    } else {
+      await window.coletMailKaydet(mailAnahtar, kayit);
+      sablonMailListesi = Object.assign({}, sablonMailListesi, { [mailAnahtar]: kayit });
+    }
     mailBilgiGoster(mailAnahtar, mailEtiket);
     showToast((kayit.to.length || kayit.cc.length) ? 'Adresler kaydedildi ✓' : 'Adresler silindi');
   } catch (e) {
@@ -1971,12 +1990,12 @@ async function meydanKaydetArkaplanda(anahtar, ad, alici) {
   if (onceki && onceki.ad === ad && onceki.alici === alici) return;
   try {
     await window.coletMeydanKaydet(anahtar, { ad: ad, alici: alici });
-    ozelMeydanlar = Object.assign({}, ozelMeydanlar, { [anahtar]: { ad: ad, alici: alici } });
+    ozelMeydanlar = Object.assign({}, ozelMeydanlar, { [anahtar]: Object.assign({}, onceki, { ad: ad, alici: alici }) });
     meydanListesiniKur();
     showToast(ad + ' İlgili Makam listesine eklendi ✓');
   } catch (e) {
     const izinYok = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
-    showToast(izinYok ? 'Meydan bu yazı için kullanıldı; listeye eklemek için yönetici hesabı gerekiyor.'
+    showToast(izinYok ? 'Meydan bu yazı için kullanıldı ama listeye eklenemedi (izin yok).'
                       : 'Meydan listeye eklenemedi: ' + ((e && e.message) || e));
   }
 }
@@ -3079,6 +3098,12 @@ setTimeout(fitPreview, 600);
     if (!/^[A-Z0-9]{2,30}$/.test(anahtar)) throw new Error('Geçersiz meydan anahtarı');
     await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'),
       { meydanlar: { [anahtar]: { ad: String(meydan.ad).slice(0, 120), alici: String(meydan.alici).slice(0, 500) } } }, { merge: true });
+  };
+  // Kayıtlı meydanın e-posta adresleri (ad ve alıcı metni korunur: birleştirerek yazılır)
+  window.coletMeydanMailKaydet = async function (anahtar, kayit) {
+    if (!/^[A-Z0-9]{2,30}$/.test(anahtar)) throw new Error('Geçersiz meydan anahtarı');
+    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'),
+      { meydanlar: { [anahtar]: { to: kayit.to.slice(0, 10), cc: kayit.cc.slice(0, 10) } } }, { merge: true });
   };
   window.coletMeydanSil = async function (anahtar) {
     if (!/^[A-Z0-9]{2,30}$/.test(anahtar)) throw new Error('Geçersiz meydan anahtarı');

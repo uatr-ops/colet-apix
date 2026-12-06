@@ -620,7 +620,9 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
 <datalist id="countryList"></datalist>
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Excel okuyucu: SheetJS 0.20.3, sitenin kendi dosyası (CDN'deki 0.18.5'te dışarıdan gelen
+     Excel dosyalarıyla istismar edilebilen açıklar var: CVE-2023-30533, CVE-2024-22363) -->
+<script defer src="xlsx.full.min.js?v=0.20.3"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -4295,8 +4297,9 @@ if (typeof module !== 'undefined') module.exports = GV;
   var LIBS = [
     { label: 'Excel/Word kütüphanesi (JSZip)', test: function () { return window.JSZip; },
       alt: ['https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'] },
-    { label: 'Excel okuyucu (SheetJS)', test: function () { return window.XLSX; },
-      alt: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'] },
+    /* SheetJS: yalnızca 0.20.3. Yedek adres de SheetJS'in kendi sunucusu; açıklı eski sürüme (0.18.5) asla dönülmez. */
+    { label: 'Excel okuyucu (SheetJS)', test: function () { return window.XLSX && window.XLSX.version === '0.20.3'; },
+      alt: ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'] },
     { label: 'PDF okuyucu (pdf.js)', test: function () { return window.pdfjsLib; },
       alt: ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js'] },
     { label: 'PDF okuyucu yardımcısı', test: function () { return window.pdfjsWorker; },

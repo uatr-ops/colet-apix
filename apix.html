@@ -622,14 +622,14 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
 </aside>
 <datalist id="countryList"></datalist>
 
-<!-- Kütüphaneler sitenin kendi dosyaları (kutuphane/ klasörü); dış sunucudan kod yüklenmez -->
-<script defer src="kutuphane/jszip.min.js?v=3.10.1"></script>
+<!-- Kütüphaneler sitenin kendi dosyaları (kök klasörde); dış sunucudan kod yüklenmez -->
+<script defer src="jszip.min.js?v=3.10.1"></script>
 <!-- Excel okuyucu: SheetJS 0.20.3, sitenin kendi dosyası (CDN'deki 0.18.5'te dışarıdan gelen
      Excel dosyalarıyla istismar edilebilen açıklar var: CVE-2023-30533, CVE-2024-22363) -->
 <script defer src="xlsx.full.min.js?v=0.20.3"></script>
-<script defer src="kutuphane/pdf.min.js?v=3.11.174"></script>
-<script defer src="kutuphane/pdf.worker.min.js?v=3.11.174"></script>
-<script defer src="kutuphane/tesseract/tesseract.min.js?v=5.1.1"></script>
+<script defer src="pdf.min.js?v=3.11.174"></script>
+<script defer src="pdf.worker.min.js?v=3.11.174"></script>
+<script defer src="tesseract.min.js?v=5.1.1"></script>
 <script>
 /* GT: Excel sablon motoru. Sablon dosyasinin XML'ine dogrudan yazar; veri dogrulamalari,
    gizli sayfalar, sutun genislikleri ve stiller oldugu gibi kalir. */
@@ -3408,7 +3408,7 @@ if (typeof module !== 'undefined') module.exports = GV;
         var done = false, extra = window.GT_OCR_PATHS || {};
         function fail() { if (!done) { done = true; clearTimeout(timer); reject(new Error(msg)); } }
         var timer = setTimeout(fail, 120000);
-        var yer = new URL('kutuphane/tesseract/', location.href).href;
+        var yer = new URL('./', location.href).href;   /* Tesseract dosyalari sitenin kok klasorunde */
         var opt = { logger: function (m) { if (ocrLog && m && m.status) ocrLog(m); }, errorHandler: fail,
                     workerPath: yer + 'worker.min.js?v=5.1.1', workerBlobURL: false,
                     corePath: yer, langPath: yer.replace(/\/$/, '') };
@@ -3746,9 +3746,9 @@ if (typeof module !== 'undefined') module.exports = GV;
   /* Standart yazi tipleri sitenin kendi dosyasi. CMap dosyalari (yalniz Cince/Japonca/Korece, yazi tipi gomulu olmayan
      PDF'lerde gerekir; 169 kucuk veri dosyasi) jsDelivr'den okunur: bunlar kod degil veridir ve Icerik Guvenlik Politikasi
      yalniz bu klasore izin verir. isEvalSupported:false, PDF icinden kod calistirma yolunu (CVE-2024-4367) kapatir. */
-  var PDF_FONTS = new URL('kutuphane/pdfjs/standard_fonts/', location.href).href;
+  var PDF_FONTS = new URL('./', location.href).href;   /* standart yazi tipleri sitenin kok klasorunde */
   var PDF_CMAPS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/';
-  var PDF_WORKER = 'kutuphane/pdf.worker.min.js?v=3.11.174';
+  var PDF_WORKER = 'pdf.worker.min.js?v=3.11.174';
   function pdfOptions(buf) {
     return { data: new Uint8Array(buf), isEvalSupported: false, useSystemFonts: true,
              standardFontDataUrl: PDF_FONTS, cMapUrl: PDF_CMAPS, cMapPacked: true };
@@ -4307,16 +4307,16 @@ if (typeof module !== 'undefined') module.exports = GV;
      kopmasi) ayni dosya bir kez daha istenir; yine olmazsa ne eksik oldugu acikca yazilir. Dis sunucuya donulmez. */
   var LIBS = [
     { label: 'Excel/Word kütüphanesi (JSZip)', test: function () { return window.JSZip; },
-      alt: ['kutuphane/jszip.min.js?v=3.10.1&yeniden=1'] },
+      alt: ['jszip.min.js?v=3.10.1&yeniden=1'] },
     /* SheetJS: yalnızca 0.20.3; açıklı eski sürüme (0.18.5) asla dönülmez. */
     { label: 'Excel okuyucu (SheetJS)', test: function () { return window.XLSX && window.XLSX.version === '0.20.3'; },
       alt: ['xlsx.full.min.js?v=0.20.3&yeniden=1'] },
     { label: 'PDF okuyucu (pdf.js)', test: function () { return window.pdfjsLib; },
-      alt: ['kutuphane/pdf.min.js?v=3.11.174&yeniden=1'] },
+      alt: ['pdf.min.js?v=3.11.174&yeniden=1'] },
     { label: 'PDF okuyucu yardımcısı', test: function () { return window.pdfjsWorker; },
-      alt: ['kutuphane/pdf.worker.min.js?v=3.11.174&yeniden=1'] },
+      alt: ['pdf.worker.min.js?v=3.11.174&yeniden=1'] },
     { label: 'Yazı tanıma (Tesseract)', test: function () { return window.Tesseract; },
-      alt: ['kutuphane/tesseract/tesseract.min.js?v=5.1.1&yeniden=1'] }
+      alt: ['tesseract.min.js?v=5.1.1&yeniden=1'] }
   ];
   function loadScript(src) {
     return new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = function () { no(new Error(src)); }; document.head.appendChild(sc); });
@@ -4335,7 +4335,7 @@ if (typeof module !== 'undefined') module.exports = GV;
   function libBanner(missing) {
     $('banner').hidden = false;
     $('banner').textContent = 'Şu kütüphaneler yüklenemedi: ' + missing.join(', ') + '. ' +
-      'İnternet bağlantısını kontrol edip sayfayı Ctrl+F5 ile yenileyin. Düzelmezse sitenin kutuphane klasöründeki dosyalar eksik yüklenmiş olabilir.';
+      'İnternet bağlantısını kontrol edip sayfayı Ctrl+F5 ile yenileyin. Düzelmezse kütüphane dosyaları siteye eksik yüklenmiş olabilir.';
   }
 
   function init() { S.readyP = start(); }

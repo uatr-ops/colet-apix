@@ -11,7 +11,7 @@
 
 import { initializeApp }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged,
+import { initializeAuth, signInWithEmailAndPassword, onAuthStateChanged,
          setPersistence, browserLocalPersistence, signOut,
          updatePassword, reauthenticateWithCredential, EmailAuthProvider }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
@@ -19,7 +19,22 @@ import { getFirestore, doc, getDoc }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const app  = initializeApp(window.FB_AYAR);
-const auth = getAuth(app);
+/* Giriş: kullanıcı yalnız adını yazabilir ("eren"); Firebase e-posta biçimi istediği için
+   alan adı burada eklenir → "eren@uatr-ops.com". Tam adres yazılırsa olduğu gibi kullanılır.
+   Büyük harf ve Türkçe harfler sadeleşir: "Nilgün" → "nilgun@uatr-ops.com". (OPS Manager'la aynı kural.) */
+const GIRIS_ALAN_ADI = 'uatr-ops.com';
+function girisAdiniTamamla(ad) {
+  let t = String(ad || '').trim();
+  if (!t) return '';
+  if (t.indexOf('@') >= 0) return t.toLowerCase();
+  const tr = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+  t = t.toLowerCase().replace(/\u0307/g, '').replace(/[çğıöşü]/g, h => tr[h]);
+  return t + '@' + GIRIS_ALAN_ADI;
+}
+
+// getAuth() yerine initializeAuth(): giriş e-posta + şifreyle yapılıyor; açılır pencere / yönlendirme
+// girişi kullanılmadığı için onun parçası (telefonda açılışta Google'dan yüklenen iframe ve betik) hiç yüklenmez.
+const auth = initializeAuth(app, { persistence: browserLocalPersistence });
 const db   = getFirestore(app);
 
 // Giriş tarayıcıda kalıcı olsun — şifre her açılışta sorulmasın
@@ -306,7 +321,7 @@ function esc(s) {
 window.UATR = {
   auth, db, api, esc,
   sayfayiKoru, girisBekle, gizliAyarlar, apiAdresi, girisAnahtari, ustMenuCiz,
-  girisYap: (mail, sifre) => signInWithEmailAndPassword(auth, mail, sifre),
+  girisYap: (ad, sifre) => signInWithEmailAndPassword(auth, girisAdiniTamamla(ad), sifre),
   cikisYap: () => signOut(auth),
   SAYFALAR
 };

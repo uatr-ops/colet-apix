@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
+     Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://script.google.com https://script.googleusercontent.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>UATR OPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,8 +155,9 @@
     <div class="giris-alt">Universal Aviation Türkiye</div>
     <form id="giris-form">
       <div class="alan">
-        <label for="g-mail">E-posta</label>
-        <input type="email" id="g-mail" autocomplete="username" required>
+        <label for="g-mail">Kullanıcı adı</label>
+        <input type="text" id="g-mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+               placeholder="ör. eren" required>
       </div>
       <div class="alan">
         <label for="g-sifre">Şifre</label>
@@ -195,9 +199,9 @@
   function hataGizle()     { hata.classList.remove('goster'); }
 
   const HATA_METNI = {
-    'auth/invalid-credential': 'E-posta veya şifre hatalı.',
-    'auth/invalid-email':      'E-posta adresi geçersiz.',
-    'auth/user-not-found':     'Bu e-posta ile kayıtlı kullanıcı yok.',
+    'auth/invalid-credential': 'Kullanıcı adı veya şifre hatalı.',
+    'auth/invalid-email':      'Kullanıcı adında boşluk ya da geçersiz karakter var.',
+    'auth/user-not-found':     'Bu kullanıcı adıyla kayıtlı hesap yok.',
     'auth/wrong-password':     'Şifre hatalı.',
     'auth/user-disabled':      'Bu hesap kapatılmış.',
     'auth/too-many-requests':  'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.',

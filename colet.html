@@ -3,9 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
+     Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://script.google.com https://script.googleusercontent.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>CoLet — Üstyazı Hazırlama</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="colet-simge-32.png">
+<link rel="apple-touch-icon" href="colet-simge-180.png">
+<!-- PDF kütüphaneleri sitenin kendi dosyaları (kutuphane/ klasörü); dış sunucudan kod yüklenmez -->
+<script src="kutuphane/jspdf.umd.min.js?v=2.5.1"></script>
+<script src="kutuphane/html2canvas.min.js?v=1.4.1"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
 
@@ -250,6 +256,12 @@
   .mail-bilgi .mb-link:hover { color: var(--accent2); }
   .mail-bilgi input { width: 100%; margin-top: 4px; }
   .mail-bilgi .mb-hata { font-size: 0.76rem; color: var(--danger); margin-top: 6px; }
+  .mail-bilgi .mb-grup + .mb-grup { margin-top: 10px; }
+  .mail-bilgi .mb-grup-ust { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+  .mail-bilgi .mb-etiket { font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; letter-spacing: 1px; color: var(--accent); }
+  .meydan-sil { background: none; border: none; padding: 0; margin-top: 6px; cursor: pointer;
+    font-size: 0.74rem; color: var(--text-muted); text-decoration: underline; align-self: flex-start; }
+  .meydan-sil:hover { color: var(--danger); }
 
   /* AI CHAT */
 
@@ -585,6 +597,11 @@
   }
   .imza-ok:hover { border-color: var(--accent); color: var(--accent); }
   .imza-ok:active { transform: translateY(1px); }
+  .imza-ipucu { margin-top: 6px; font-size: 0.72rem; color: var(--text-muted); }
+  #imza-tutamak { position: absolute; left: 520px; top: 788px; width: 212px; height: 224px; z-index: 5;
+    cursor: move; touch-action: none; border: 1px dashed transparent; border-radius: 4px; }
+  #imza-tutamak:hover { border-color: rgba(143,184,212,0.75); background: rgba(143,184,212,0.06); }
+  #imza-tutamak.surukleniyor { border-color: #8fb8d4; background: rgba(143,184,212,0.10); }
   .imza-reset {
     border: none; background: none;
     color: var(--text-muted);
@@ -802,15 +819,16 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
         <div class="imza-move">
           <span class="imza-move-lbl">KONUM</span>
           <div class="imza-pad">
-            <div><button type="button" class="imza-ok" onclick="imzaKaydir(0,-5)" title="Yukarı">▲</button></div>
+            <div><button type="button" class="imza-ok" data-dx="0" data-dy="-1" title="Yukarı (basılı tutunca hızlanır)">▲</button></div>
             <div>
-              <button type="button" class="imza-ok" onclick="imzaKaydir(-5,0)" title="Sola">◀</button>
-              <button type="button" class="imza-ok" onclick="imzaKaydir(0,5)"  title="Aşağı">▼</button>
-              <button type="button" class="imza-ok" onclick="imzaKaydir(5,0)"  title="Sağa">▶</button>
+              <button type="button" class="imza-ok" data-dx="-1" data-dy="0" title="Sola (basılı tutunca hızlanır)">◀</button>
+              <button type="button" class="imza-ok" data-dx="0" data-dy="1"  title="Aşağı (basılı tutunca hızlanır)">▼</button>
+              <button type="button" class="imza-ok" data-dx="1" data-dy="0"  title="Sağa (basılı tutunca hızlanır)">▶</button>
             </div>
           </div>
           <button type="button" class="imza-reset" onclick="imzaSifirla()">Sıfırla</button>
         </div>
+        <div class="imza-ipucu">İpucu: İmzayı önizlemede fareyle ya da parmağınızla tutup sürükleyebilirsiniz.</div>
         <div id="imza-fields" style="display:none;">
           <div class="field-group">
             <div class="field-row">
@@ -870,6 +888,8 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
           <!-- Hazır imza/kaşenin kağıttan kesilmiş kopyası (kaydırmak için) -->
           <div id="imza-kopya" style="display:none;position:absolute;left:520px;top:788px;width:212px;height:224px;z-index:3;background-repeat:no-repeat;background-size:794px 1123px;background-position:-520px -788px;"></div>
           <!-- Elle yazılan imza alanı -->
+          <!-- İmzayı fare/parmakla sürükleme tutamağı (PDF'e girmez) -->
+          <div id="imza-tutamak" data-html2canvas-ignore="true" title="İmzayı sürükleyerek taşıyın"></div>
           <div id="p-imza" style="display:none;position:absolute;left:524px;top:812px;width:204px;z-index:3;font-family:'Times New Roman',serif;color:#1a1a1a;font-size:15px;line-height:1.6;text-align:center;">
             <div id="p-saygi"></div>
             <div id="p-yetkili" style="margin-top:62px;"></div>
@@ -951,7 +971,6 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
         <label>İLGİLİ MAKAM</label>
         <select id="sb-ilgili-makam" onchange="onIlgiliMakamChange()" style="cursor:pointer;">
           <option value="">— Seçin —</option>
-          <option value="LTCG">TRABZON HAVALİMANI</option>
           <option value="LTAZ">NEVŞEHİR KAPADOKYA HAVALİMANI</option>
           <option value="LTBU">TEKİRDAĞ ÇORLU ATATÜRK HAVALİMANI</option>
           <option value="LTAU">KAYSERİ HAVALİMANI</option>
@@ -961,10 +980,12 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
         <input type="text" id="sb-makam-manual" placeholder="Ör: ERZURUM" autocomplete="off"
           style="display:none;margin-top:6px;text-transform:uppercase;"
           oninput="onMakamManualInput()">
+        <div id="makam-manuel-not" style="display:none;font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Şablon uygulanınca bu meydan İlgili Makam listesine kaydedilir.</div>
+        <button type="button" id="meydan-sil" class="meydan-sil" style="display:none" onclick="meydanSil()"></button>
       </div>
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(virgülle ayır: A5406, B5406)</span></label>
-        <input type="text" id="sb-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchFlightData();}">
+        <input type="text" id="sb-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'meydan')">
       </div>
       <button class="btn btn-outline" id="fw-getir-btn" onclick="fetchFlightData()" style="margin-top:4px;">
         🔄 Flight Watch'tan Getir
@@ -991,7 +1012,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="dl-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('dalaman');}" style="flex:1;">
+          <input type="text" id="dl-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'dalaman')" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('dalaman')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="dl-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
@@ -1034,7 +1055,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="iz-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('izmir');}" style="flex:1;">
+          <input type="text" id="iz-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'izmir')" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('izmir')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="iz-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
@@ -1069,7 +1090,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       <div class="field-row">
         <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
         <div style="display:flex;gap:6px;">
-          <input type="text" id="lt-refs" placeholder="A5406, B5406 — Enter ile getir" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();fetchTemplateData('ltfm');}" style="flex:1;">
+          <input type="text" id="lt-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'ltfm')" style="flex:1;">
           <button class="btn btn-outline" onclick="fetchTemplateData('ltfm')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
         </div>
         <div id="lt-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
@@ -1117,7 +1138,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
     <div id="ltbaym-fields" style="display:none;flex-direction:column;gap:10px;">
       <div class="field-row">
         <label>UÇUŞ LİSTESİ İÇİN AY SEÇİNİZ</label>
-        <select id="ym-ay" style="cursor:pointer;">
+        <select id="ym-ay" style="cursor:pointer;" onchange="ymAyDegisti()">
           <option value="1">OCAK</option>
           <option value="2">ŞUBAT</option>
           <option value="3">MART</option>
@@ -1193,7 +1214,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
 <div id="toast"></div>
 
 <script>
-var COLET_VERSION = '2026.12.03-site';  // site sürümü — güncelleme sayfa yenilemekle olur
+var COLET_VERSION = '2026.12.06-site';  // site sürümü — güncelleme sayfa yenilemekle olur
 
 // ─── STATE ───────────────────────────────────────────────
 let DEFAULT_LETTERHEAD = '';   // Firestore'dan gelir (uatr_ayar/genel.antet)
@@ -1388,10 +1409,64 @@ function updatePreview() {
 const IMZA_L0 = 524, IMZA_T0 = 812;
 let imzaDx = 0, imzaDy = 0;
 
+function imzaSinirla(x, y) {
+  imzaDx = Math.round(Math.max(-510, Math.min(66,  x)));
+  imzaDy = Math.round(Math.max(-760, Math.min(200, y)));
+}
 function imzaKaydir(dx, dy) {
-  imzaDx = Math.max(-510, Math.min(66,  imzaDx + dx));
-  imzaDy = Math.max(-760, Math.min(200, imzaDy + dy));
+  imzaSinirla(imzaDx + dx, imzaDy + dy);
   imzaKonumUygula();
+}
+
+/* Ok düğmeleri: bir basış 5 piksel; basılı tutunca kısa bir beklemeden sonra
+   hızlanarak tekrarlar; arka arkaya hızlı basışlar da daha büyük adım atar. */
+function imzaOklariniBagla() {
+  let sonBasis = 0;
+  document.querySelectorAll('.imza-ok').forEach(b => {
+    const dx = Number(b.dataset.dx) || 0, dy = Number(b.dataset.dy) || 0;
+    let bekle = null, tekrar = null;
+    const dur = () => { clearTimeout(bekle); clearInterval(tekrar); bekle = tekrar = null; };
+    b.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      const simdi = Date.now(), adim = (simdi - sonBasis < 400) ? 15 : 5;
+      sonBasis = simdi;
+      imzaKaydir(dx * adim, dy * adim);
+      dur();
+      let n = 0;
+      bekle = setTimeout(() => {
+        tekrar = setInterval(() => { n++; const h = n < 6 ? 6 : (n < 15 ? 12 : 24); imzaKaydir(dx * h, dy * h); }, 45);
+      }, 280);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, dur));
+    // Klavyeyle (Enter/Boşluk) basış: tek adım
+    b.addEventListener('click', e => { if (e.detail === 0) imzaKaydir(dx * 5, dy * 5); });
+  });
+}
+
+/* Önizlemede imzayı fare ya da parmakla sürükleme */
+function imzaSurukleBagla() {
+  const t = document.getElementById('imza-tutamak');
+  const cv = document.getElementById('doc-canvas');
+  if (!t || !cv) return;
+  let bas = null;
+  t.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    try { t.setPointerCapture(e.pointerId); } catch (_) {}
+    const olcek = (cv.getBoundingClientRect().width / 794) || 1;
+    bas = { x: e.clientX, y: e.clientY, dx: imzaDx, dy: imzaDy, olcek: olcek };
+    t.classList.add('surukleniyor');
+  });
+  t.addEventListener('pointermove', e => {
+    if (!bas) return;
+    imzaSinirla(bas.dx + (e.clientX - bas.x) / bas.olcek, bas.dy + (e.clientY - bas.y) / bas.olcek);
+    imzaKonumUygula();
+  });
+  const bitir = () => { bas = null; t.classList.remove('surukleniyor'); };
+  t.addEventListener('pointerup', bitir);
+  t.addEventListener('pointercancel', bitir);
 }
 function imzaSifirla() { imzaDx = 0; imzaDy = 0; imzaKonumUygula(); }
 
@@ -1405,6 +1480,9 @@ function imzaKonumUygula() {
 
   const kaldir = !!(document.getElementById('f-imza-kaldir') || {}).checked;
   const kaydi  = (imzaDx !== 0 || imzaDy !== 0);
+
+  const tutamak = document.getElementById('imza-tutamak');
+  if (tutamak) { tutamak.style.left = (IMZA_MASK_L + imzaDx) + 'px'; tutamak.style.top = (IMZA_MASK_T + imzaDy) + 'px'; }
 
   metin.style.left    = (IMZA_L0 + imzaDx) + 'px';
   metin.style.top     = (IMZA_T0 + imzaDy) + 'px';
@@ -1745,9 +1823,13 @@ let sablonMailListesi = {};
 let mailAnahtar = '', mailEtiket = '';
 const MAIL_DESEN = /^[^\s@;,<>"']+@[^\s@;,<>"']+\.[^\s@;,<>"']+$/;
 
+/* Kayıt biçimi: { to: [...], cc: [...] }. Eski kayıtlar (düz liste) "Kime" sayılır. */
 function mailAdresleri(anahtar) {
   const v = sablonMailListesi && sablonMailListesi[anahtar];
-  return Array.isArray(v) ? v.filter(a => typeof a === 'string' && MAIL_DESEN.test(a)) : [];
+  const temiz = l => Array.isArray(l) ? l.filter(a => typeof a === 'string' && MAIL_DESEN.test(a)) : [];
+  if (Array.isArray(v)) return { to: temiz(v), cc: [] };
+  if (v && typeof v === 'object') return { to: temiz(v.to), cc: temiz(v.cc) };
+  return { to: [], cc: [] };
 }
 
 function mailBilgiGoster(anahtar, etiket) {
@@ -1756,25 +1838,29 @@ function mailBilgiGoster(anahtar, etiket) {
   const kutu = document.getElementById('mail-bilgi');
   if (!kutu) return;
   if (!mailAnahtar) { kutu.style.display = 'none'; kutu.innerHTML = ''; return; }
-  const liste = mailAdresleri(mailAnahtar);
+  const m = mailAdresleri(mailAnahtar);
   let h = '<div class="mb-baslik">📧 Gönderilecek adres — ' + escH(mailEtiket) + '</div>';
-  if (liste.length) {
-    h += '<div class="mb-adresler">' + liste.map((a, i) =>
-      '<button type="button" class="mb-adres" title="Kopyalamak için tıklayın" onclick="mailKopyala(' + i + ', this)">' +
-      escH(a) + ' <span class="mb-ik">kopyala</span></button>').join('') + '</div>';
+  if (m.to.length || m.cc.length) {
+    [['to', 'KİME'], ['cc', 'CC']].forEach(([g, ad]) => {
+      if (!m[g].length) return;
+      h += '<div class="mb-grup"><div class="mb-grup-ust"><span class="mb-etiket">' + ad + '</span>' +
+           '<button type="button" class="mb-link" onclick="mailKopyala(\'' + g + '\', -1, this)">' +
+           (m[g].length > 1 ? 'Hepsini kopyala' : 'Kopyala') + '</button></div>' +
+           '<div class="mb-adresler">' + m[g].map((a, i) =>
+             '<button type="button" class="mb-adres" title="Kopyalamak için tıklayın" onclick="mailKopyala(\'' + g + '\', ' + i + ', this)">' +
+             escH(a) + ' <span class="mb-ik">kopyala</span></button>').join('') + '</div></div>';
+    });
   } else {
     h += '<div class="mb-yok">Bu şablon için kayıtlı e-posta adresi yok.</div>';
   }
-  h += '<div class="mb-alt">';
-  if (liste.length > 1) h += '<button type="button" class="mb-link" onclick="mailKopyala(-1, this)">Hepsini kopyala</button>';
-  h += '<button type="button" class="mb-link" onclick="mailDuzenle()">' + (liste.length ? 'Adresleri değiştir' : 'Adres ekle') + '</button>';
-  h += '</div>';
+  h += '<div class="mb-alt"><button type="button" class="mb-link" onclick="mailDuzenle()">' +
+       ((m.to.length || m.cc.length) ? 'Adresleri değiştir' : 'Adres ekle') + '</button></div>';
   kutu.innerHTML = h;
   kutu.style.display = 'block';
 }
 
-async function mailKopyala(i, dugme) {
-  const liste = mailAdresleri(mailAnahtar);
+async function mailKopyala(grup, i, dugme) {
+  const liste = mailAdresleri(mailAnahtar)[grup] || [];
   const metin = i < 0 ? liste.join('; ') : liste[i];
   if (!metin) return;
   let tamam = false;
@@ -1794,53 +1880,122 @@ async function mailKopyala(i, dugme) {
     if (ik) ik.textContent = 'kopyalandı ✓';
     setTimeout(() => { dugme.classList.remove('kopyalandi'); if (ik) ik.textContent = 'kopyala'; }, 1600);
   }
-  showToast(i < 0 ? 'Adreslerin hepsi kopyalandı ✓' : 'Kopyalandı: ' + metin);
+  const ad = grup === 'cc' ? 'CC' : 'Kime';
+  showToast(i < 0 ? ad + ' adresleri kopyalandı ✓' : 'Kopyalandı: ' + metin);
 }
 
 function mailDuzenle() {
   const kutu = document.getElementById('mail-bilgi');
   if (!kutu || !mailAnahtar) return;
+  const m = mailAdresleri(mailAnahtar);
   kutu.innerHTML =
     '<div class="mb-baslik">📧 Gönderilecek adres — ' + escH(mailEtiket) + '</div>' +
-    '<input type="text" id="mail-giris" placeholder="ornek@kurum.gov.tr; ikinci@kurum.gov.tr" spellcheck="false">' +
-    '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Birden fazla adresi noktalı virgül ya da virgülle ayırın. Boş bırakıp kaydederseniz adres silinir.</div>' +
+    '<label class="mb-etiket" for="mail-giris-to">KİME</label>' +
+    '<input type="text" id="mail-giris-to" placeholder="ornek@kurum.gov.tr; ikinci@kurum.gov.tr" spellcheck="false">' +
+    '<label class="mb-etiket" for="mail-giris-cc" style="margin-top:8px;display:block;">CC (BİLGİ)</label>' +
+    '<input type="text" id="mail-giris-cc" placeholder="bilgi@kurum.com.tr" spellcheck="false">' +
+    '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;">Birden fazla adresi noktalı virgül ya da virgülle ayırın. İkisi de boş kaydedilirse adresler silinir.</div>' +
     '<div class="mb-hata" id="mail-hata" style="display:none"></div>' +
     '<div class="mb-alt"><button type="button" class="btn btn-primary" style="padding:6px 12px" id="mail-kaydet-btn" onclick="mailKaydet()">Kaydet</button>' +
     '<button type="button" class="btn btn-outline" style="padding:6px 12px" onclick="mailBilgiGoster(mailAnahtar, mailEtiket)">Vazgeç</button></div>';
-  const g = document.getElementById('mail-giris');
-  g.value = mailAdresleri(mailAnahtar).join('; ');
-  g.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); mailKaydet(); }
-    if (e.key === 'Escape') { e.preventDefault(); mailBilgiGoster(mailAnahtar, mailEtiket); }
-  });
-  g.focus();
+  document.getElementById('mail-giris-to').value = m.to.join('; ');
+  document.getElementById('mail-giris-cc').value = m.cc.join('; ');
+  ['mail-giris-to', 'mail-giris-cc'].forEach(id => document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); mailKaydet(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mailBilgiGoster(mailAnahtar, mailEtiket); }
+  }));
+  document.getElementById('mail-giris-to').focus();
 }
 
 async function mailKaydet() {
-  const g = document.getElementById('mail-giris');
   const hata = document.getElementById('mail-hata');
   const btn = document.getElementById('mail-kaydet-btn');
-  if (!g) return;
-  const parcalar = g.value.split(/[;,\s]+/).map(s => s.trim()).filter(Boolean);
-  const yanlis = parcalar.filter(a => !MAIL_DESEN.test(a));
+  const gTo = document.getElementById('mail-giris-to'), gCc = document.getElementById('mail-giris-cc');
+  if (!gTo || !gCc) return;
+  const ayir = v => v.split(/[;,\s]+/).map(x => x.trim()).filter(Boolean);
+  const to = ayir(gTo.value), cc = ayir(gCc.value);
+  const yanlis = to.concat(cc).filter(a => !MAIL_DESEN.test(a));
   if (yanlis.length) {
     hata.textContent = 'Geçerli bir e-posta adresi değil: ' + yanlis.join(', ');
     hata.style.display = 'block';
     return;
   }
-  const liste = Array.from(new Set(parcalar)).slice(0, 10);
+  const kayit = { to: Array.from(new Set(to)).slice(0, 10) };
+  kayit.cc = Array.from(new Set(cc)).filter(a => kayit.to.indexOf(a) < 0).slice(0, 10);
   btn.disabled = true; btn.textContent = 'Kaydediliyor…';
   try {
-    await window.coletMailKaydet(mailAnahtar, liste);
-    sablonMailListesi = Object.assign({}, sablonMailListesi, { [mailAnahtar]: liste });
+    await window.coletMailKaydet(mailAnahtar, kayit);
+    sablonMailListesi = Object.assign({}, sablonMailListesi, { [mailAnahtar]: kayit });
     mailBilgiGoster(mailAnahtar, mailEtiket);
-    showToast(liste.length ? 'Adres kaydedildi ✓' : 'Adres silindi');
+    showToast((kayit.to.length || kayit.cc.length) ? 'Adresler kaydedildi ✓' : 'Adresler silindi');
   } catch (e) {
     const izinYok = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
     hata.textContent = izinYok ? 'Adresleri yalnızca yönetici değiştirebilir.'
                                : 'Kaydedilemedi: ' + ((e && e.message) || e);
     hata.style.display = 'block';
     btn.disabled = false; btn.textContent = 'Kaydet';
+  }
+}
+
+// ─── KAYITLI (MANUEL EKLENMİŞ) MEYDANLAR ──────────────────
+/* "Manuel Ekle" ile girilen meydan, şablon uygulanınca Firestore'a
+   (uatr_ayar/genel → meydanlar) kaydedilir ve bundan sonra İlgili Makam
+   listesinde görünür. Yazma yalnızca yöneticiye açık (Firestore kuralı). */
+let ozelMeydanlar = {};
+function anahtarYap(s) {
+  const tr = { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'I': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U', 'Â': 'A', 'Î': 'I', 'Û': 'U' };
+  return String(s || '').toLocaleUpperCase('tr-TR').replace(/[ÇĞİIÖŞÜÂÎÛ]/g, h => tr[h] || h).replace(/[^A-Z0-9]/g, '');
+}
+function havalimaniAdi(ad) {
+  const a = String(ad || '').trim().toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ');
+  if (!a) return '';
+  return /HAVAL[İI]MANI$/.test(a) ? a : a + ' HAVALİMANI';
+}
+function meydanListesiniKur() {
+  const sel = document.getElementById('sb-ilgili-makam');
+  if (!sel) return;
+  sel.querySelectorAll('option[data-ozel]').forEach(o => o.remove());
+  const manuel = sel.querySelector('option[value="manual"]');
+  Object.keys(ozelMeydanlar || {}).sort((x, y) =>
+    String(ozelMeydanlar[x].ad).localeCompare(String(ozelMeydanlar[y].ad), 'tr')).forEach(k => {
+    const m = ozelMeydanlar[k];
+    if (!m || !m.ad || MAKAM_MAP[k] || !/^[A-Z0-9]{2,30}$/.test(k)) return;
+    const o = document.createElement('option');
+    o.value = k; o.textContent = m.ad; o.dataset.ozel = '1';
+    sel.insertBefore(o, manuel);
+  });
+}
+async function meydanKaydetArkaplanda(anahtar, ad, alici) {
+  if (!anahtar || !ad || !alici || MAKAM_MAP[anahtar]) return;
+  const onceki = ozelMeydanlar[anahtar];
+  if (onceki && onceki.ad === ad && onceki.alici === alici) return;
+  try {
+    await window.coletMeydanKaydet(anahtar, { ad: ad, alici: alici });
+    ozelMeydanlar = Object.assign({}, ozelMeydanlar, { [anahtar]: { ad: ad, alici: alici } });
+    meydanListesiniKur();
+    showToast(ad + ' İlgili Makam listesine eklendi ✓');
+  } catch (e) {
+    const izinYok = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+    showToast(izinYok ? 'Meydan bu yazı için kullanıldı; listeye eklemek için yönetici hesabı gerekiyor.'
+                      : 'Meydan listeye eklenemedi: ' + ((e && e.message) || e));
+  }
+}
+async function meydanSil() {
+  const sel = document.getElementById('sb-ilgili-makam');
+  const k = sel && sel.value, m = ozelMeydanlar[k];
+  const link = document.getElementById('meydan-sil');
+  if (!m || !link) return;
+  if (!link.dataset.onay) { link.dataset.onay = '1'; link.textContent = 'Emin misiniz? Evet, ' + m.ad + ' listeden kaldırılsın'; return; }
+  try {
+    await window.coletMeydanSil(k);
+    const yeni = Object.assign({}, ozelMeydanlar); delete yeni[k]; ozelMeydanlar = yeni;
+    meydanListesiniKur();
+    sel.value = '';
+    onIlgiliMakamChange();
+    showToast(m.ad + ' listeden kaldırıldı');
+  } catch (e) {
+    const izinYok = e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
+    showToast(izinYok ? 'Meydanı yalnızca yönetici kaldırabilir.' : 'Kaldırılamadı: ' + ((e && e.message) || e));
   }
 }
 
@@ -1871,7 +2026,8 @@ async function fetchFlightData() {
 
     flightData = { airport, schedule, aircraft };
     status.style.color = '#4caf50';
-    status.textContent = `✅ ${schedule.length} uçuş satırı bulundu`;
+    status.textContent = `✅ ${schedule.length} uçuş satırı bulundu — Tamam için tekrar Enter`;
+    _sonGetirilenRef.meydan = refNormal(refsRaw);
     document.getElementById('sablon-tamam-btn').disabled = false;
     btn.textContent = '✅ Getirildi';
     btn.disabled = false;
@@ -1965,7 +2121,6 @@ function getSelectedPurpose() {
 
 // ─── İLGİLİ MAKAM ────────────────────────────────────────
 const MAKAM_MAP = {
-  'LTCG': 'TRABZON HAVALİMANI',
   'LTAZ': 'NEVŞEHİR KAPADOKYA HAVALİMANI',
   'LTBU': 'TEKİRDAĞ ÇORLU ATATÜRK HAVALİMANI',
   'LTAU': 'KAYSERİ HAVALİMANI',
@@ -1981,13 +2136,14 @@ function getMakamText() {
   const sel = document.getElementById('sb-ilgili-makam');
   if (!sel || !sel.value) return '';
   if (sel.value === 'manual') {
-    const m = document.getElementById('sb-makam-manual').value.trim().toUpperCase();
-    const name = m ? m + ' HAVALİMANI' : '';
+    const name = havalimaniAdi(document.getElementById('sb-makam-manual').value);
     if (!name) return '';
     return 'T.C.\nDEVLET HAVA MEYDANLARI İŞLETMESİ GENEL MÜDÜRLÜĞÜ\n' + name + ' BAŞMÜDÜRLÜĞÜNE';
   }
   // Özel işletmeci varsa direkt kullan
   if (MAKAM_OZEL[sel.value]) return MAKAM_OZEL[sel.value];
+  // Daha önce manuel eklenip kaydedilmiş meydan
+  if (!MAKAM_MAP[sel.value] && ozelMeydanlar[sel.value] && ozelMeydanlar[sel.value].alici) return ozelMeydanlar[sel.value].alici;
   // Standart DHMI formatı
   const name = MAKAM_MAP[sel.value] || '';
   if (!name) return '';
@@ -1998,6 +2154,15 @@ function onIlgiliMakamChange() {
   const sel = document.getElementById('sb-ilgili-makam');
   const manual = document.getElementById('sb-makam-manual');
   manual.style.display = sel.value === 'manual' ? 'block' : 'none';
+  const not = document.getElementById('makam-manuel-not');
+  if (not) not.style.display = sel.value === 'manual' ? 'block' : 'none';
+  const sil = document.getElementById('meydan-sil');
+  if (sil) {
+    const m = (!MAKAM_MAP[sel.value] && ozelMeydanlar[sel.value]) || null;
+    sil.style.display = m ? 'block' : 'none';
+    sil.textContent = m ? m.ad + ' kaydını listeden kaldır' : '';
+    delete sil.dataset.onay;
+  }
   if (sel.value === 'manual') { manual.focus(); return; }
   // Seçilince alıcı makamı önizle
   const text = getMakamText();
@@ -2030,6 +2195,8 @@ function openSablonModal() {
   const ymb = document.getElementById('ym-getir-btn'); if (ymb) { ymb.textContent = '🔄 Uçuş Listesini Getir'; ymb.disabled = false; }
   const yms = document.getElementById('ym-status'); if (yms) { yms.textContent = ''; yms.style.color = 'var(--text-muted)'; }
   ucusListesi = null;
+  ucusListesiAyNo = '';
+  Object.keys(_sonGetirilenRef).forEach(k => delete _sonGetirilenRef[k]);
   ['dl-refs','iz-refs','lt-refs'].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = '';
   });
@@ -2045,17 +2212,46 @@ function openSablonModal() {
 
 function closeSablonModal() {
   document.getElementById('sablon-modal').classList.remove('open');
-  ['sug-tescil','sug-tarih','sug-hangar'].forEach(id => {
-    document.getElementById(id).style.display = 'none';
-  });
+  oneriListeleriniKapat();
 }
 
 function handleSablonKey(e) {
-  if (e.key === 'Enter' && !document.getElementById('sablon-tamam-btn').disabled) {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const t = e.target;
+  // Düğmenin kendisinde Enter → o düğme çalışsın (Vazgeç, Getir…)
+  if (t && t.tagName === 'BUTTON') return;
+  // Ay seçicide: liste yoksa getir, varsa Tamam
+  if (t && t.id === 'ym-ay') {
+    e.preventDefault();
+    const btn = document.getElementById('ym-getir-btn');
+    if (ucusListesi && ucusListesiAyNo === t.value && !document.getElementById('sablon-tamam-btn').disabled) applySablon();
+    else if (!btn.disabled) fetchUcusListesi();
+    return;
+  }
+  if (!document.getElementById('sablon-tamam-btn').disabled) {
     e.preventDefault();
     applySablon();
-  } else if (e.key === 'Escape') {
-    closeSablonModal();
+  }
+}
+
+// REF alanında Enter: önce Flight Watch'tan getirir; aynı REF'ler getirildikten sonra tekrar Enter → Tamam
+const _sonGetirilenRef = {};
+const _refMesgul = {};
+function refNormal(v) {
+  return String(v || '').split(/[,;\s]+/).map(r => r.trim().toUpperCase()).filter(Boolean).join(',');
+}
+function refEnter(e, tip) {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const id = { meydan: 'sb-refs', dalaman: 'dl-refs', izmir: 'iz-refs', ltfm: 'lt-refs' }[tip];
+  const deger = refNormal(document.getElementById(id).value);
+  const tamam = document.getElementById('sablon-tamam-btn');
+  if (deger && _sonGetirilenRef[tip] === deger && !tamam.disabled) { applySablon(); return; }
+  if (tip === 'meydan') {
+    if (!document.getElementById('fw-getir-btn').disabled) fetchFlightData();
+  } else {
+    fetchTemplateData(tip);
   }
 }
 
@@ -2217,12 +2413,17 @@ function applySablon() {
       if (moTescil) document.getElementById('f-konu').value = moTescil.toUpperCase();
       // ICAO kodunu bul: dropdown değeri veya manuel girilen isimden
       let icaoKod = meydan;
+      const manuelSecili = !!(selMakam && selMakam.value === 'manual');
       if (!icaoKod || icaoKod === 'manual') {
         const manualName = document.getElementById('sb-makam-manual').value.trim();
-        icaoKod = findIcao(manualName) || manualName.toUpperCase();
+        icaoKod = findIcao(manualName) || havalimaniAdi(manualName).replace(/\s*HAVALİMANI$/, '');
       }
       lastTaahhutAciklama = (icaoKod + ' MEYDAN OLURU').trim();
-      meydanIcao = String(icaoKod || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      meydanIcao = anahtarYap(icaoKod);
+      // Manuel eklenen meydanı kalıcı listeye kaydet (arka planda)
+      if (manuelSecili && meydanIcao && aliciText) {
+        meydanKaydetArkaplanda(meydanIcao, havalimaniAdi(document.getElementById('sb-makam-manual').value), aliciText);
+      }
       lastSablonTarih = '';
     } catch(err) {
       console.error('MEYDAN OLURU preview error:', err);
@@ -2336,7 +2537,11 @@ Konuyu bilgilerinize sunar, gereğini arz ederim.`;
   if (metin) {
     const secenek = document.querySelector('#sablon-tip option:checked');
     const ad = secenek ? secenek.textContent.trim() : tip;
-    if (tip === 'meydan_oluru') mailBilgiGoster(meydanIcao ? 'meydan_oluru_' + meydanIcao : '', ad + (meydanIcao ? ' — ' + meydanIcao : ''));
+    if (tip === 'meydan_oluru') {
+      const sm = document.getElementById('sb-makam-manual');
+      const meydanAd = (ozelMeydanlar[meydanIcao] && ozelMeydanlar[meydanIcao].ad) || MAKAM_MAP[meydanIcao] || havalimaniAdi(sm && sm.value) || meydanIcao;
+      mailBilgiGoster(meydanIcao ? 'meydan_oluru_' + meydanIcao : '', ad + (meydanIcao ? ' — ' + meydanAd : ''));
+    }
     else mailBilgiGoster(tip, ad);
   }
 
@@ -2350,7 +2555,6 @@ document.addEventListener('keydown', function(e) {
   const modal = document.getElementById('yolluk-modal');
   if (!modal.classList.contains('open')) return;
   if (e.key === 'Enter') { e.preventDefault(); yollukCevap(true); }
-  if (e.key === 'Escape') { e.preventDefault(); yollukCevap(false); }
 });
 
 function openYollukModal() {
@@ -2447,6 +2651,8 @@ async function fetchTemplateData(tip) {
   if (!refsRaw) { status.style.color = '#e05'; status.textContent = '⚠️ REF numarası girin'; return; }
 
   const targetRefs = refsRaw.split(/[,;\s]+/).map(r => r.trim().toUpperCase()).filter(Boolean);
+  if (_refMesgul[tip]) return;
+  _refMesgul[tip] = true;
   status.style.color = 'var(--text-muted)';
   status.textContent = '⏳ Çekiliyor...';
 
@@ -2485,11 +2691,14 @@ async function fetchTemplateData(tip) {
     }
 
     status.style.color = '#4caf50';
-    status.textContent = `✅ ${sch.length} bacak bulundu, alanlar dolduruldu`;
+    status.textContent = `✅ ${sch.length} bacak bulundu, alanlar dolduruldu — Tamam için tekrar Enter`;
+    _sonGetirilenRef[tip] = refNormal(refsRaw);
 
   } catch (err) {
     status.style.color = '#e05';
     status.textContent = '❌ ' + err.message;
+  } finally {
+    _refMesgul[tip] = false;
   }
 }
 
@@ -2497,6 +2706,20 @@ async function fetchTemplateData(tip) {
 // ─── LTBA YOLLUK ve MESAİ ────────────────────────────────
 let ucusListesi = null;
 let ucusListesiAy = '';
+let ucusListesiAyNo = '';
+function ymAyDegisti() {
+  const ay = document.getElementById('ym-ay').value;
+  const tamam = document.getElementById('sablon-tamam-btn');
+  const btn = document.getElementById('ym-getir-btn');
+  const status = document.getElementById('ym-status');
+  if (ucusListesi && ucusListesiAyNo === ay) {
+    tamam.disabled = false; btn.textContent = '✅ Getirildi';
+    status.style.color = '#4caf50'; status.textContent = '✅ ' + ucusListesi.length + ' uçuş bulundu — Tamam için Enter';
+  } else {
+    tamam.disabled = true; btn.textContent = '🔄 Uçuş Listesini Getir';
+    status.style.color = 'var(--text-muted)'; status.textContent = 'Enter: seçilen ayın listesini getir';
+  }
+}
 const AY_ADLARI = ['OCAK','SUBAT','MART','NISAN','MAYIS','HAZIRAN',
                    'TEMMUZ','AGUSTOS','EYLUL','EKIM','KASIM','ARALIK'];
 
@@ -2518,8 +2741,9 @@ async function fetchUcusListesi() {
 
     ucusListesi = rows;
     ucusListesiAy = AY_ADLARI[parseInt(ay,10) - 1];
+    ucusListesiAyNo = ay;
     status.style.color = '#4caf50';
-    status.textContent = '✅ ' + rows.length + ' uçuş bulundu';
+    status.textContent = '✅ ' + rows.length + ' uçuş bulundu — Tamam için Enter';
     btn.textContent = '✅ Getirildi';
     btn.disabled = false;
     document.getElementById('sablon-tamam-btn').disabled = false;
@@ -2619,8 +2843,7 @@ let lastPdfFileName = '';
 document.addEventListener('keydown', function(e) {
   const modal = document.getElementById('taahhut-modal');
   if (!modal.classList.contains('open')) return;
-  if (e.key === 'Enter')  { e.preventDefault(); taahhutCevap(true); }
-  if (e.key === 'Escape') { e.preventDefault(); taahhutCevap(false); }
+  if (e.key === 'Enter')  { e.preventDefault(); if (!e.repeat) taahhutCevap(true); }
 });
 
 function maybeOfferYolluk() {
@@ -2650,7 +2873,9 @@ function openTaahhutModal(fileName) {
   document.getElementById('th-evet').focus();
 }
 
+let taahhutMesgul = false;
 async function taahhutCevap(evet, forceMode) {
+  if (taahhutMesgul) return;   // kayıt sürüyor ya da "Kaydedildi" gösteriliyor
   if (!evet) {
     document.getElementById('taahhut-modal').classList.remove('open');
     maybeOfferYolluk();
@@ -2665,6 +2890,7 @@ async function taahhutCevap(evet, forceMode) {
 
   status.style.color = 'var(--text-muted)';
   status.textContent = '⏳ Kaydediliyor...';
+  taahhutMesgul = true;
 
   try {
     const data = await UATR.api('savetaahhut', {
@@ -2673,6 +2899,7 @@ async function taahhutCevap(evet, forceMode) {
 
     // Aynı SIRA zaten var → kullanıcıya sor
     if (data.duplicate) {
+      taahhutMesgul = false;
       status.style.color = '#ffa726';
       status.innerHTML = `⚠️ <strong>${escH(sira)}</strong> numarası zaten kayıtlı:<br>` +
         `<span style="font-size:0.78rem;color:var(--text-muted);">Satır ${escH(data.row)}: ${escH(data.existingReg)} — ${escH(data.existingAciklama)}</span><br>` +
@@ -2688,6 +2915,7 @@ async function taahhutCevap(evet, forceMode) {
       status.textContent = data.updated ? '✅ Mevcut kayıt güncellendi' : '✅ Kaydedildi';
       setTimeout(() => {
         document.getElementById('taahhut-modal').classList.remove('open');
+        taahhutMesgul = false;
         maybeOfferYolluk();
       }, 1000);
       showToast('TAAHHÜTLER\'e kaydedildi ✓');
@@ -2695,13 +2923,73 @@ async function taahhutCevap(evet, forceMode) {
       throw new Error(data.error || 'Bilinmeyen hata');
     }
   } catch (err) {
+    taahhutMesgul = false;
     status.style.color = '#e05';
     status.textContent = '❌ ' + err.message;
   }
 }
 
+// ─── PENCERE KURALLARI (her pencerede aynı) ──────────────
+/* Enter = onay (Tamam / Evet) — her pencerenin kendi tuş işleyicisinde.
+   Esc   = geri: önce açık öneri listesini kapatır, yoksa en üstteki pencereyi
+           Vazgeç / Hayır ile kapatır.
+   Pencerenin dışına tıklamak/dokunmak = Esc ile aynı. */
+function pencereAcik(id) {
+  const el = document.getElementById(id);
+  return !!(el && el.classList.contains('open'));
+}
+function acikOneriListeleri() {
+  return Array.from(document.querySelectorAll('.sablon-suggestions')).filter(d => d.style.display === 'block');
+}
+function oneriListeleriniKapat(haric) {
+  acikOneriListeleri().forEach(d => { if (d !== haric) d.style.display = 'none'; });
+}
+function oneriGirdisi(liste) {
+  const k = liste.id.replace(/^sug-/, '');
+  return document.getElementById(k) || document.getElementById('sb-' + k);
+}
+function enUstPencereyiKapat() {
+  if (pencereAcik('yolluk-modal'))  { yollukCevap(false); return true; }
+  if (pencereAcik('taahhut-modal')) { taahhutCevap(false); return true; }
+  if (pencereAcik('sablon-modal'))  { closeSablonModal(); return true; }
+  return false;
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (acikOneriListeleri().length) { e.preventDefault(); oneriListeleriniKapat(); return; }
+  if (enUstPencereyiKapat()) e.preventDefault();
+});
+// Dışarı tıklama: basma ve bırakma ikisi de karartılmış alanda olmalı
+// (alandaki yazıyı seçerken fare dışarıda bırakılırsa pencere kapanmasın)
+[['sablon-modal', () => closeSablonModal()],
+ ['taahhut-modal', () => taahhutCevap(false)],
+ ['yolluk-modal', () => yollukCevap(false)]].forEach(([id, kapat]) => {
+  const ov = document.getElementById(id);
+  if (!ov) return;
+  let distanBasladi = false;
+  ov.addEventListener('pointerdown', e => { distanBasladi = (e.target === ov); });
+  ov.addEventListener('click', e => {
+    if (distanBasladi && e.target === ov && ov.classList.contains('open')) kapat();
+    distanBasladi = false;
+  });
+});
+// Öneri listesi: dışında bir yere tıklanınca ya da başka alana geçilince kapanır
+function oneriDisinaGecis(e) {
+  acikOneriListeleri().forEach(d => {
+    const girdi = oneriGirdisi(d);
+    if (d.contains(e.target) || (girdi && girdi === e.target)) return;
+    d.style.display = 'none';
+  });
+}
+document.addEventListener('pointerdown', oneriDisinaGecis, true);
+document.addEventListener('focusin', oneriDisinaGecis);
+
+imzaOklariniBagla();
+imzaSurukleBagla();
+
 // ─── INIT — ortak.js giriş ve ayarları hazırlayınca çağrılır ──
 function coletBaslat() {
+  meydanListesiniKur();
   if (letterheadDataURL) {
     const img = document.getElementById('letterhead-img-el');
     img.src = letterheadDataURL;
@@ -2778,13 +3066,23 @@ setTimeout(fitPreview, 600);
 <script src="firebase-ayar.js"></script>
 <script type="module">
   import './ortak.js';
-  import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+  import { doc, setDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
   // Şablon e-posta adresini Firestore'a yazar (kural: yalnızca yönetici yazabilir).
   // merge: antet ve Apps Script adresi gibi diğer alanlar korunur.
-  window.coletMailKaydet = async function (anahtar, liste) {
+  window.coletMailKaydet = async function (anahtar, kayit) {
     if (!/^[a-z_]+[A-Z0-9_]*$/.test(anahtar)) throw new Error('Geçersiz şablon anahtarı');
-    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'), { sablonMail: { [anahtar]: liste } }, { merge: true });
+    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'), { sablonMail: { [anahtar]: kayit } }, { merge: true });
+  };
+  // Manuel eklenen meydan (İlgili Makam listesi)
+  window.coletMeydanKaydet = async function (anahtar, meydan) {
+    if (!/^[A-Z0-9]{2,30}$/.test(anahtar)) throw new Error('Geçersiz meydan anahtarı');
+    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'),
+      { meydanlar: { [anahtar]: { ad: String(meydan.ad).slice(0, 120), alici: String(meydan.alici).slice(0, 500) } } }, { merge: true });
+  };
+  window.coletMeydanSil = async function (anahtar) {
+    if (!/^[A-Z0-9]{2,30}$/.test(anahtar)) throw new Error('Geçersiz meydan anahtarı');
+    await setDoc(doc(UATR.db, 'uatr_ayar', 'genel'), { meydanlar: { [anahtar]: deleteField() } }, { merge: true });
   };
 
   // Bilgi çubuğu için küçük yardımcılar (eski güncelleme kodundan kalan kutuyu kullanır)
@@ -2806,6 +3104,7 @@ setTimeout(fitPreview, 600);
       const ayar = await UATR.gizliAyarlar();
       DEFAULT_LETTERHEAD  = ayar.antet || '';
       sablonMailListesi   = (ayar.sablonMail && typeof ayar.sablonMail === 'object') ? ayar.sablonMail : {};
+      ozelMeydanlar       = (ayar.meydanlar && typeof ayar.meydanlar === 'object') ? ayar.meydanlar : {};
       letterheadDataURL   = DEFAULT_LETTERHEAD;
       coletBaslat();
     } catch (e) {

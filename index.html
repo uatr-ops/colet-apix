@@ -9,7 +9,7 @@
 <title>UATR OPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222222;
@@ -75,9 +75,32 @@
   }
   .giris-logo span { color: var(--text-muted); margin-left: 10px; }
   .giris-alt {
-    text-align: center; color: var(--text-muted);
-    font-family: 'IBM Plex Mono', monospace; font-size: .68rem;
-    letter-spacing: 1.5px; text-transform: uppercase; margin: 8px 0 28px;
+    text-align: center; font-family: 'IBM Plex Mono', monospace; font-weight: 700;
+    font-size: .68rem; letter-spacing: 1.5px; margin: 8px 0 0;
+  }
+  .giris-alt .ua { color: var(--accent); }      /* UATR ile aynı renk */
+  .giris-alt .tr { color: var(--text-muted); }  /* OPS ile aynı renk */
+
+  /* ─── Giriş ekranı açılışı ───
+     1) Logo bölümüyle kutu aşağıdan yukarı yumuşakça belirir (0,8 sn).
+     2) Logo tamamlanınca kullanıcı adı / şifre bölümü logonun altından açılır (0,55 sn),
+        animasyon gecikmesi logonun süresine eşit: logo %100 olmadan bu bölüm görünmez.
+     Kutu büyürken logo yerinden oynamasın diye sahnenin yüksekliği önceden ayrılır (girisOynat). */
+  .giris-sahne { width: 100%; max-width: 380px; display: flex; flex-direction: column; }
+  .giris-acilir { display: grid; grid-template-rows: 1fr; }
+  .giris-ic { min-height: 0; overflow: hidden; }
+  .giris-ic > form { padding-top: 28px; }   /* logo ile form arası; kapalıyken kutu dengeli dursun */
+  .giris-kutu.bekliyor { visibility: hidden; }
+  .giris-kutu.oynat { animation: girisLogo .8s ease-out both; }
+  .giris-kutu.oynat .giris-acilir { animation: girisAc .55s cubic-bezier(.22, 1, .36, 1) .8s both; }
+  .giris-kutu.oynat .giris-ic > form { animation: girisForm .55s cubic-bezier(.22, 1, .36, 1) .8s both; }
+  @keyframes girisLogo { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+  @keyframes girisAc   { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+  @keyframes girisForm { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+  /* Bilgisayarda "animasyonları azalt" açıksa: sıra ve süreler aynı, yalnız kayma yok */
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes girisLogo { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes girisForm { from { opacity: 0; } to { opacity: 1; } }
   }
   .alan { margin-bottom: 14px; }
   .alan label {
@@ -150,9 +173,11 @@
 
 <main>
   <!-- GİRİŞ -->
-  <div class="giris-kutu" id="giris-ekran">
+  <div class="giris-sahne" id="giris-sahne">
+  <div class="giris-kutu bekliyor" id="giris-ekran">
     <div class="giris-logo">UATR<span>OPS</span></div>
-    <div class="giris-alt">Universal Aviation Türkiye</div>
+    <div class="giris-alt"><span class="ua" lang="en">UNIVERSAL AVIATION</span> <span class="tr">TÜRKİYE</span></div>
+    <div class="giris-acilir"><div class="giris-ic">
     <form id="giris-form">
       <div class="alan">
         <label for="g-mail">Kullanıcı adı</label>
@@ -166,6 +191,8 @@
       <button type="submit" class="giris-btn" id="g-btn">Giriş Yap</button>
       <div class="hata" id="g-hata"></div>
     </form>
+    </div></div>
+  </div>
   </div>
 
   <!-- SEÇİM -->
@@ -186,6 +213,21 @@
   </div>
 </main>
 
+<script>
+  // Giriş ekranını sırayla aç. Oturum açıksa hiç oynamaz, doğrudan seçim ekranı gelir.
+  function girisOynat() {
+    var kutu = document.getElementById('giris-ekran');
+    if (!kutu || !kutu.classList.contains('bekliyor')) return;
+    // Son yüksekliği (form açıkken) ölç ve ayır: kutu büyürken logo yerinde kalır
+    document.getElementById('giris-sahne').style.minHeight = kutu.offsetHeight + 'px';
+    kutu.classList.remove('bekliyor');
+    kutu.classList.add('oynat');
+  }
+  // Yedek: giriş durumu 3 saniyede öğrenilemezse (yavaş bağlantı) giriş ekranı yine açılsın
+  setTimeout(function () {
+    if (document.getElementById('secim-ekran').classList.contains('gizli')) girisOynat();
+  }, 3000);
+</script>
 <script src="firebase-ayar.js"></script>
 <script type="module">
   import './ortak.js';
@@ -211,9 +253,11 @@
   // Giriş durumuna göre ekranı ayarla
   const u = await UATR.girisBekle();
   if (u) {
-    girisEkran.classList.add('gizli');
+    document.getElementById('giris-sahne').classList.add('gizli');
     secimEkran.classList.remove('gizli');
     UATR.ustMenuCiz('', u.email);
+  } else {
+    girisOynat();
   }
 
   document.getElementById('giris-form').addEventListener('submit', async (e) => {

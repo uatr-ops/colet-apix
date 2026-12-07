@@ -414,25 +414,27 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
 <style>
   body:not(.uatr-hazir) > *:not(#uatr-bekle) { visibility: hidden; }
   #uatr-bekle { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-    background:#0f0f0f; color:#7a7570; z-index:999999;
+    background:var(--paper); color:var(--muted); z-index:999999;
     font-family:'IBM Plex Mono',monospace; font-size:.8rem; letter-spacing:1.5px; }
   body.uatr-hazir #uatr-bekle { display:none; }
+  /* Üst menü ApiX'in kendi renklerini kullanır (açık ve koyu temada ApiX'le aynı);
+     CoLet'te aynı menü CoLet'in altın renklerinde durur. */
   #uatr-bar { display:flex; align-items:center; gap:22px; padding:10px 26px;
-    background:#1a1a1a; border-bottom:1px solid #2e2e2e; flex-shrink:0; }
+    background:var(--surface); border-bottom:1px solid var(--line); flex-shrink:0; }
   .ub-logo { font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.3rem;
-    letter-spacing:1px; color:#c8a96e; text-decoration:none; white-space:nowrap; }
-  .ub-logo span { color:#7a7570; margin-left:5px; font-weight:600; }
+    letter-spacing:1px; color:var(--accent); text-decoration:none; white-space:nowrap; }
+  .ub-logo span { color:var(--muted); margin-left:5px; font-weight:600; }
   .ub-nav { display:flex; gap:6px; flex:1; }
-  .ub-nav a { padding:6px 15px; border-radius:7px; text-decoration:none; color:#7a7570;
+  .ub-nav a { padding:6px 15px; border-radius:7px; text-decoration:none; color:var(--muted);
     font-size:.88rem; font-weight:500; border:1px solid transparent; }
-  .ub-nav a:hover { color:#c8a96e; border-color:#2e2e2e; }
-  .ub-nav a.ub-aktif { color:#c8a96e; border-color:#c8a96e; background:rgba(200,169,110,.1); }
+  .ub-nav a:hover { color:var(--accent); border-color:var(--line); }
+  .ub-nav a.ub-aktif { color:var(--accent); border-color:var(--accent); background:var(--accent-tint); }
   .ub-sag { display:flex; align-items:center; gap:12px; }
-  .ub-mail { font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:#7a7570;
+  .ub-mail { font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:var(--muted);
     max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ub-cikis { background:none; border:1px solid #2e2e2e; border-radius:6px; color:#7a7570;
+  .ub-cikis { background:none; border:1px solid var(--line); border-radius:6px; color:var(--muted);
     font-family:'Barlow',sans-serif; font-size:.78rem; padding:5px 12px; cursor:pointer; }
-  .ub-cikis:hover { border-color:#c0392b; color:#ff8a7a; }
+  .ub-cikis:hover { border-color:var(--err-ink); color:var(--err-ink); }
   @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; } }
 </style>
 </head>

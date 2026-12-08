@@ -1423,6 +1423,8 @@ var GP = (function () {
   /* ---------------- tablo basligi ---------------- */
   function headerField(t) {
     var s = String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[.'’`]/g, '').replace(/\s+/g, ' ').trim();   /* "DateOfBirth" -> "date of birth" */
+    /* yazi tanima tireyi uzun tire ya da cift tire okuyabiliyor ("PASS—-NBR"): tum tire bicimleri tek "-" */
+    s = s.replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-').replace(/\s*-[\s-]*/g, '-');
     if (!s || s.length > 42 || /\d{3}/.test(s)) return null;
     if (/^additional /.test(s)) return 'skip';
     if (/^crew ?\/ ?pax ?type$/.test(s)) return 'duty';
@@ -1927,6 +1929,8 @@ var GP = (function () {
           if (!near.length) return;
           var hcol = colOf(near[0].p._hdr, c), f = hcol.f;
           if (!/^(name|first|last|middle|pob|docLic|docNo|duty)$/.test(f)) return;
+          /* "LEG 2: NONE" gibi bos liste isareti kisi adina eklenmez */
+          if (/^\s*(none|nil|n\/?a|-+|yok|no (passengers?|pax|crew))\s*\.?\s*$/i.test(c.t)) return;
           if (f === 'docNo') { if (!/^[A-Za-z0-9][A-Za-z0-9\-]{3,}[,;]?(\s+[\p{L}][\p{L} .'’\-]*)?$/u.test(c.t.trim()) && !/^[\p{L}][\p{L} .'’\-]*$/u.test(c.t.trim())) return; }
           else if (f !== 'docLic' && (!/^[\p{L}][\p{L} ,.'’\-]*$/u.test(c.t) || c.t.length > 40 || STOPNAME.test(c.t))) return;
           if (f === 'docLic' && !/^(pass|lic)/i.test(c.t.trim())) return;

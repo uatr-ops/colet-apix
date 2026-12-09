@@ -317,6 +317,8 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
 .run-btns .btn.primary { flex: 1; }
 .run .status { font-size: .9rem; min-height: 0; }
 .run .auto { font-size: .85rem; color: var(--warn-ink); font-weight: 500; }
+.run .enter-ipucu { font-size: .82rem; color: var(--muted); }
+.run .enter-ipucu kbd { font: 500 .78rem var(--mono); border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 5px; background: var(--sunk); color: var(--ink); }
 .run .auto:empty, .run .status:empty { display: none; }
 .qhelp { display: inline-block; }
 .qhelp summary { list-style: none; cursor: pointer; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 50%; display: inline-grid; place-items: center; font-size: .78rem; color: var(--muted); }
@@ -562,6 +564,7 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
             <button class="btn primary" id="scanBtn" type="button">Belgeleri oku</button>
             <button class="btn" id="stopBtn" type="button" hidden>Durdur</button>
           </div>
+          <span class="enter-ipucu" id="enterIpucu" hidden><kbd>Enter</kbd> tuşuyla da okunur</span>
           <span class="status" id="scanStatus" role="status" aria-live="polite"></span>
           <span class="auto" id="stationAuto"></span>
         </div>
@@ -3468,7 +3471,10 @@ if (typeof module !== 'undefined') module.exports = GV;
     });
     var waiting = S.files.some(function (f) { return f.status === 'wait' || f.status === 'work'; });
     $('scanBtn').textContent = !waiting && S.files.some(function (f) { return !f.unsupported; }) ? 'Yeniden oku' : 'Belgeleri oku';
+    $('enterIpucu').hidden = !bekleyenBelgeVar();
   }
+  /* okunmayi bekleyen (yeni eklenmis) belge var mi: Enter yalniz o zaman "Belgeleri oku"ya basar */
+  function bekleyenBelgeVar() { return !S.busy && S.files.some(function (f) { return f.status === 'wait' && !f.unsupported; }); }
 
   /* ---------------- yazi tanima (OCR: optik karakter tanima) ---------------- */
   var ocrW = null, ocrLog = null;
@@ -4328,7 +4334,20 @@ if (typeof module !== 'undefined') module.exports = GV;
   function bind() {
     var drop = $('drop'), input = $('fileInput');
     input.onchange = function () { addFiles(input.files); input.value = ''; };
-    drop.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } };
+    drop.onkeydown = function (e) {
+      if (e.key === 'Enter' && bekleyenBelgeVar()) { e.preventDefault(); scan(); return; }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+    };
+    /* Enter = "Belgeleri oku": belge eklendikten sonra (dosya, surukle-birak, Ctrl+V, metin) sayfanin herhangi bir yerinde.
+       Yazi yazilan kutularda, dugmelerde ve acik pencerelerde Enter kendi isini yapar. */
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      var t = e.target, tag = (t && t.tagName) || '';
+      if (t !== input && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(tag) || (t && t.isContentEditable))) return;
+      if (!$('visaPanel').hidden || document.querySelector('.pop:not([hidden])')) return;
+      if (!bekleyenBelgeVar()) return;
+      e.preventDefault(); scan();
+    });
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
@@ -4354,7 +4373,7 @@ if (typeof module !== 'undefined') module.exports = GV;
       if (V.item && String(V.item.id) === b.dataset.id) closeViewer();
       S.files = S.files.filter(function (f) { return String(f.id) !== b.dataset.id; }); renderFiles();
     });
-    $('pasteAdd').onclick = function () { var ta = $('pasteText'); if (ta.value.trim()) { addText(ta.value); ta.value = ''; } };
+    $('pasteAdd').onclick = function () { var ta = $('pasteText'); if (ta.value.trim()) { addText(ta.value); ta.value = ''; $('scanBtn').focus({ preventScroll: true }); } };
     $('scanBtn').onclick = scan;
     $('viewerClose').onclick = closeViewer;
     $('viewerTab').onclick = viewerTab;

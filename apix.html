@@ -1529,6 +1529,8 @@ var GP = (function () {
     /* evcil hayvan: adin yaninda DOG, CAT, ANIMAL, PET gibi bir ibare */
     if (PET_RE.test([p._full, p.last, p._given, p.first].filter(Boolean).join(' '))) p.role = 'pet';
     if (p._full && AGE_TAG.test(p._full)) { var ag = AGE_TAG.exec(p._full)[1].toLowerCase(); p._full = p._full.replace(AGE_TAG, ''); if (/^(child|chd|inf|infant|baby)$/.test(ag)) p.note = (p.note ? p.note + ' ' : '') + (/^inf|baby/.test(ag) ? 'Belgede bebek (INF) olarak yazılı.' : 'Belgede çocuk (CHILD) olarak yazılı.'); }
+    /* yazi tanima unvanin noktasini virgul okuyabilir: "Mr, Strekalov, Andrei" -> "Mr. Strekalov, Andrei" */
+    if (p._full) p._full = p._full.replace(/^\s*(mr|mrs|ms|miss|mstr|dr|capt)[,;:]\s+(?=\p{L}[^,]*,)/iu, '$1. ');
     if (p._full && !p.gender) { var tm = /^\s*(mr|mrs|ms|miss|mstr|master)\b\.?\s/i.exec(p._full); if (tm) p.gender = /^(mr|mstr|master)$/i.test(tm[1]) ? 'M' : 'F'; }
     if (p._full) { var sp = splitName(p._full, !!HISPANIC[p.nat]); p.first = sp.first; p.middle = sp.middle; p.last = sp.last; if (sp.unc) p.unc.last = true; delete p._full; }
     else if (p._given != null) { var g = givenSplit(p._given); p.first = g.first; p.middle = p.middle || g.middle; delete p._given; }
@@ -1575,8 +1577,40 @@ var GP = (function () {
     }
     var byIdx = cells.length === hdr.cols.length && hdr.cols.every(function (x) { return x.j != null; }) && cells.every(function (x) { return x.j != null; });
     if (!byIdx) cells = spanSplit(cells, hdr);
+    var ADLIK = /^(name|last|first|middle)$/;
+    function soldakiSutun(h) {               /* basliktaki bir sutunun hemen solundaki sutun */
+      var en = null; hdr.cols.forEach(function (x) { if (x !== h && x.x0 < h.x0 && (!en || x.x0 > en.x0)) en = x; }); return en;
+    }
     cells.forEach(function (c, ci) {
-      var h = byIdx ? hdr.cols[ci] : (c._col || colOf(hdr, c)), ds = findDates(c.t), f = h.f;
+      var h = byIdx ? hdr.cols[ci] : (c._col || colOf(hdr, c)), f = h.f;
+      /* ada bitisik yazilmis tarih ("Ryurikovich19Aug59"): araya bosluk */
+      if (ADLIK.test(f) && /[A-Za-z]\d{1,2}(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{2}(?:\d{2})?(?=\s|$)/i.test(c.t))
+        c = Object.assign({}, c, { t: c.t.replace(/([A-Za-z])(\d{1,2}(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{2}(?:\d{2})?)(?=\s|$)/gi, '$1 $2') });
+      var ds = findDates(c.t);
+      /* uzun ad tarih sutununa tasmis: "Mr." ¦ "Strekalov, Andrei Ryurikovich 19Aug59" ya da "Mr. Strekalov," ¦ "Andrei Ryurikovich 19Aug59".
+         Tarihten onceki ad parcasi soldaki ad sutununa eklenir, tarih kendi sutununda kalir. */
+      if (/^(dob|expiry|issue)$/.test(f) && ds.length && ds[0].index > 0) {
+        var onAd = c.t.slice(0, ds[0].index).trim(), sol = soldakiSutun(h);
+        if (onAd.length >= 2 && /^[\p{L}][\p{L} ,.'’\-]*$/u.test(onAd) && !STOPNAME.test(onAd) && sol && ADLIK.test(sol.f)) {
+          by[sol.f] = by[sol.f] ? by[sol.f] + ' ' + onAd : onAd;
+          c = Object.assign({}, c, { t: c.t.slice(ds[0].index) }); ds = findDates(c.t);
+        }
+      }
+      /* ayni karisik hucre belge no sutununa dusmusse: tarih soldaki tarih sutununa, numara burada kalir */
+      if (f === 'docNo' && ds.length === 1 && ds[0].index === 0) {
+        var kalan = c.t.slice(ds[0].end).trim(), soltar = soldakiSutun(h);
+        if (kalan && /^[A-Za-z0-9][A-Za-z0-9 \-]{4,14}$/.test(kalan) && /\d{3}/.test(kalan) && soltar && /^(dob|expiry|issue)$/.test(soltar.f) && !by[soltar.f]) {
+          by[soltar.f] = ds[0].raw; c = Object.assign({}, c, { t: kalan }); ds = findDates(c.t);
+        }
+      }
+      /* tarihin sagindaki belge numarasi ayni hucreye karismis: "19Aug59 566905905" -> numara sagdaki belge no sutununa */
+      if (/^(dob|expiry|issue)$/.test(f) && ds.length === 1 && ds[0].index === 0) {
+        var sagda = c.t.slice(ds[0].end).trim(), sag = null;
+        hdr.cols.forEach(function (x) { if (x !== h && x.x0 > h.x0 && (!sag || x.x0 < sag.x0)) sag = x; });
+        if (sagda && /^[A-Za-z0-9][A-Za-z0-9 \-]{4,14}$/.test(sagda) && /\d{3}/.test(sagda) && sag && sag.f === 'docNo' && !by.docNo) {
+          by.docNo = sagda; c = Object.assign({}, c, { t: c.t.slice(0, ds[0].end) }); ds = findDates(c.t);
+        }
+      }
       /* gorev hucresine bitisik dogum tarihi ve yeri: "Doctor 18 Oct 70", "Nurse 16 Jan 80 PESSAC" (ambulans ucuslari) */
       if (f === 'duty' && ds.length && ds[0].index > 0 && !by.dob && hdr.cols.some(function (x) { return x.f === 'dob'; })) {
         var du0 = c.t.slice(0, ds[0].index).trim(), tl = c.t.slice(ds[0].end).trim();

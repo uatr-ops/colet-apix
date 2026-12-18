@@ -1316,6 +1316,7 @@ var GP = (function () {
   /* ---------------- alan yardimcilari ---------------- */
   var ROLE_RE = /^(CPT|CAPT|CAPTAIN|CDR|CMD|PIC|FO|F\/O|SIC|COPI|COP|COPILOT|FA|F\/A|CC|CA|CCM|ISP|FE|F\/E|LM|ENG|PAX|CREW|PILOT)$/i;
   var STOPNAME = /\b(created|printed|generated|nationa\w*|registration|flight|routing|date|departure|arrival|arrive|operator|aircraft|declaration|decleration|manifest|passport|document|number|signature|signed|cargo|itinerary|health|customs|department|resident|alien|permanent|embarking|disembarking|concerned|official|authorized|expires?|birth|gender|crew|passengers?|pax|info|name|legs?|email|mtow|airport|attachment|information|position|license|licence|omb|cbp|form|no)\b/i;
+  var STOPNAME_G = new RegExp(STOPNAME.source, 'gi');
   function nameLike(s) {
     s = String(s || '').trim();
     if (s.length < 3 || s.length > 60 || /\d/.test(s) || /[:?@|=_]/.test(s)) return false;
@@ -1694,6 +1695,7 @@ var GP = (function () {
     if (numbered && !nm.trim() && (p.dob || p.docNo || p.expiry)) { p._needName = true; p._full = ''; p._by = by; return p; }
     if (!/[\p{L}]{2,}/u.test(nm) || /\d/.test(nm) || /[:?@=]/.test(nm) || /^\s*(document|page)\s+(created|printed|generated|\d)/i.test(nm)) return null;
     if (!/\s/.test(nm.trim()) && STOPNAME.test(nm)) return null;          /* "Date", "Name" gibi tek sozcuk */
+    if ((nm.match(STOPNAME_G) || []).length >= 2) return null;             /* form etiketi: "Nationality and Registration VH-AVL" (onceki sayfanin basligi tasindiginda) */
     if (!(p.dob || p.docNo || p.expiry)) return null;
     p._by = by;
     return p;

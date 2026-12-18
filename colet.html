@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
+<meta name="uatr-surum" content="2026-12-18 13:47">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
      Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
@@ -739,6 +741,20 @@
     .ub-cikis { background:none; border:1px solid #2e2e2e; border-radius:6px; color:#7a7570;
       font-family:'Barlow',sans-serif; font-size:.78rem; padding:5px 12px; cursor:pointer; }
     .ub-cikis:hover { border-color:#c0392b; color:#ff8a7a; }
+    /* Sürüm göstergesi (ortak.js): yeşil nokta güncel, altın renk yeni sürüm var */
+    .ub-surum { display:inline-flex; align-items:center; gap:7px; background:none;
+      border:1px solid #2e2e2e; border-radius:6px; padding:4px 10px; cursor:pointer;
+      font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:#7a7570; white-space:nowrap; }
+    .ub-surum::before { content:''; width:7px; height:7px; border-radius:50%; background:#4a4744; flex-shrink:0; }
+    .ub-surum:hover { border-color:#4a4744; color:#9a958e; }
+    .ub-surum.guncel { color:#9a958e; }
+    .ub-surum.guncel::before { background:#27ae60; }
+    .ub-surum.yeni, .ub-surum.onay { border-color:#c8a96e; color:#c8a96e; background:rgba(200,169,110,.1); }
+    .ub-surum.yeni::before, .ub-surum.onay::before { background:#c8a96e; animation:ubNabiz 1.6s ease-in-out infinite; }
+    .ub-surum.yeni:hover, .ub-surum.onay:hover { background:rgba(200,169,110,.2); color:#c8a96e; }
+    .ub-surum.onay { font-weight:600; }
+    @keyframes ubNabiz { 50% { opacity:.3; } }
+    @media (prefers-reduced-motion: reduce) { .ub-surum::before { animation:none !important; } }
     @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; }
       .ub-mail{ max-width:120px; } }
   </style>

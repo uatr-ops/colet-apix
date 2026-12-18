@@ -46,6 +46,97 @@ const SAYFALAR = [
   { id: 'apix',  ad: 'ApiX',  dosya: 'apix.html',  alt: 'Vize ve Giriş Kontrolü' }
 ];
 
+/* ─── Sürüm göstergesi ─────────────────────────────────────
+   CoLet ve ApiX'in başında <meta name="uatr-surum" content="YYYY-AA-GG SS:DD"> var.
+   Üst menünün sağındaki gösterge, açık sayfanın sürümünü sitedeki dosyanınkiyle
+   karşılaştırır:
+     - aynıysa (ya da açık sayfa daha yeniyse) → "Güncel · 18.12.2026 13:47"
+     - sitede daha yenisi varsa              → "Yeni sürüm var · Yenile"
+     - site okunamazsa                       → yalnız açık sayfanın sürümü
+   Sitedeki dosyanın yalnız ilk 4 KB'ı istenir. Adrese eklenen ?surum=… tarayıcı ve
+   GitHub önbelleğini atlatır; böylece yükleme yapılır yapılmaz yeni sürüm görülür.
+   Sayfa açılınca, sekmeye geri dönülünce ve 15 dakikada bir denetlenir.
+   "Yenile" iki tıklama ister: ilk tıklama sorar, ikincisi yeniler (yarım iş kaybolmasın). */
+const SURUM_RE = /<meta\s+name=["']uatr-surum["']\s+content=["']([^"']+)["']/i;
+function sayfaSurumu() {
+  const m = document.querySelector('meta[name="uatr-surum"]');
+  return m ? (m.getAttribute('content') || '').trim() : '';
+}
+function surumYaz(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})$/.exec(s || '');
+  return m ? m[3] + '.' + m[2] + '.' + m[1] + ' ' + m[4] : String(s || '');
+}
+let surumSon = 0, surumSitede = '', surumOnayZamani = null;
+function surumGoster(durum, metin, ipucu) {
+  const el = document.getElementById('ub-surum');
+  if (!el) return;
+  el.className = 'ub-surum ' + durum;
+  el.dataset.durum = durum;
+  el.textContent = metin;
+  el.title = ipucu;
+  el.setAttribute('aria-label', ipucu);
+}
+async function surumDenetle(zorla) {
+  const bu = sayfaSurumu(), el = document.getElementById('ub-surum');
+  if (!bu || !el) return;
+  if (el.dataset.durum === 'onay') return;               /* kullanıcı "Yenile"yi onaylamak üzere */
+  if (!zorla && Date.now() - surumSon < 60000) return;   /* sekmeye her dönüşte değil, en çok dakikada bir */
+  surumSon = Date.now();
+  let sitede = '';
+  try {
+    const r = await fetch(location.pathname + '?surum=' + Date.now(),
+      { cache: 'no-store', headers: { Range: 'bytes=0-4095' } });
+    if (r.ok) { const m = SURUM_RE.exec(await r.text()); if (m) sitede = m[1].trim(); }
+  } catch (e) { /* bağlantı yok: aşağıda "denetlenemedi" yazılır */ }
+  if (el.dataset.durum === 'onay') return;
+  surumSitede = sitede;
+  const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  if (!sitede) {
+    surumGoster('bilinmiyor', 'Sürüm ' + surumYaz(bu),
+      'Açık sayfanın sürümü: ' + surumYaz(bu) + '. Sitedeki sürüm denetlenemedi (bağlantı yok ya da dosya okunamadı). Tıklayınca yeniden denenir.');
+  } else if (sitede > bu) {
+    surumGoster('yeni', 'Yeni sürüm var · Yenile',
+      'Sitede daha yeni sürüm var: ' + surumYaz(sitede) + '. Açık sayfa: ' + surumYaz(bu) + '. Tıklayınca sayfa yeni sürümle açılır; yarım kalan işiniz varsa önce bitirin.');
+  } else {
+    surumGoster('guncel', 'Güncel · ' + surumYaz(bu),
+      'Açık sayfa sitedeki en son sürüm: ' + surumYaz(bu) + '. Son denetim ' + saat + '. Tıklayınca yeniden denetlenir.');
+  }
+}
+function surumTikla() {
+  const el = document.getElementById('ub-surum');
+  if (!el) return;
+  const d = el.dataset.durum;
+  if (d === 'onay') {                                     /* ikinci tıklama: yeni sürümle aç */
+    clearTimeout(surumOnayZamani);
+    location.replace(location.pathname + '?yeni=' + Date.now() + location.hash);
+    return;
+  }
+  if (d === 'yeni') {                                     /* ilk tıklama: sor */
+    surumGoster('onay', 'Sayfa yenilensin mi? Tekrar tıklayın',
+      'Yarım kalan işiniz (form, tablo) silinir. Yenilemek için bir kez daha tıklayın; vazgeçmek için bekleyin.');
+    surumOnayZamani = setTimeout(() => {
+      surumGoster('yeni', 'Yeni sürüm var · Yenile',
+        'Sitede daha yeni sürüm var: ' + surumYaz(surumSitede) + '. Açık sayfa: ' + surumYaz(sayfaSurumu()) + '. Tıklayınca sayfa yeni sürümle açılır; yarım kalan işiniz varsa önce bitirin.');
+    }, 5000);
+    return;
+  }
+  surumDenetle(true);
+}
+function surumBaslat() {
+  const el = document.getElementById('ub-surum');
+  if (!el) return;
+  surumGoster('denetleniyor', 'Sürüm ' + surumYaz(sayfaSurumu()), 'Sitedeki sürümle karşılaştırılıyor…');
+  el.onclick = surumTikla;
+  surumDenetle(true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') surumDenetle(false); });
+  setInterval(() => { if (!document.hidden) surumDenetle(true); }, 15 * 60 * 1000);
+}
+/* "Yenile" ile açıldıysa adres çubuğundaki ?yeni=… temizlenir */
+if (/[?&]yeni=\d+/.test(location.search)) {
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+}
+window.UATR_SURUM_DENETLE = surumDenetle;   /* test ve elle denetim için */
+
 function ustMenuCiz(aktif, kullanici) {
   if (document.getElementById('uatr-bar')) return;
   const bar = document.createElement('div');
@@ -58,12 +149,14 @@ function ustMenuCiz(aktif, kullanici) {
       ).join('') +
     '</nav>' +
     '<div class="ub-sag">' +
+      (sayfaSurumu() ? '<button class="ub-surum" id="ub-surum" type="button" aria-live="polite"></button>' : '') +
       '<span class="ub-mail" title="' + esc(kullanici) + '">' + esc(kullanici) + '</span>' +
       '<button class="ub-cikis ub-sifre" id="ub-sifre" type="button">Şifre</button>' +
       '<button class="ub-cikis" id="ub-cikis" type="button">Çıkış</button>' +
     '</div>';
   document.body.insertBefore(bar, document.body.firstChild);
   document.getElementById('ub-sifre').onclick = sifrePenceresi;
+  surumBaslat();
   document.getElementById('ub-cikis').onclick = async () => {
     await signOut(auth);
     location.href = 'index.html';

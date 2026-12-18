@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
+<meta name="uatr-surum" content="2026-12-18 13:47">
 <!-- Açılış yükleyicisi kaldırıldı: site adresten açılıyor, güncelleme sayfa yenilemekle oluyor. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
@@ -437,6 +439,18 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
   .ub-cikis { background:none; border:1px solid var(--line); border-radius:6px; color:var(--muted);
     font-family:'Barlow',sans-serif; font-size:.78rem; padding:5px 12px; cursor:pointer; }
   .ub-cikis:hover { border-color:var(--err-ink); color:var(--err-ink); }
+  /* Sürüm göstergesi (ortak.js): yeşil nokta güncel, sarı zemin yeni sürüm var */
+  .ub-surum { display:inline-flex; align-items:center; gap:7px; background:none;
+    border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer;
+    font-family:'IBM Plex Mono',monospace; font-size:.68rem; color:var(--muted); white-space:nowrap; }
+  .ub-surum::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--line-strong); flex-shrink:0; }
+  .ub-surum:hover { border-color:var(--line-strong); color:var(--ink); }
+  .ub-surum.guncel::before { background:var(--ok); }
+  .ub-surum.yeni, .ub-surum.onay { border-color:var(--warn-ink); color:var(--warn-ink); background:var(--warn-bg); }
+  .ub-surum.yeni::before, .ub-surum.onay::before { background:var(--warn-ink); animation:ubNabiz 1.6s ease-in-out infinite; }
+  .ub-surum.onay { font-weight:600; }
+  @keyframes ubNabiz { 50% { opacity:.3; } }
+  @media (prefers-reduced-motion: reduce) { .ub-surum::before { animation:none !important; } }
   @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; } }
 </style>
 </head>

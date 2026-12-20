@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-18 13:47">
+<meta name="uatr-surum" content="2026-12-20 23:34">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
      Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
@@ -157,6 +157,16 @@
     font-family: 'IBM Plex Mono', monospace;
     letter-spacing: 0.5px;
   }
+  /* Veri kaynağı seçici (REF alanlarının üstünde): FW = Flight Watch, OM = OPS Manager */
+  .ref-baslik { display: flex; align-items: center; gap: 8px; }
+  .ref-baslik .kaynak-sec { margin-left: auto; }
+  .kaynak-sec { display: inline-flex; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .kaynak-sec button { background: none; border: 0; color: var(--text-muted); cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600; letter-spacing: .5px; padding: 3px 10px; }
+  .kaynak-sec button + button { border-left: 1px solid var(--border); }
+  .kaynak-sec button:hover { color: var(--text); }
+  .kaynak-sec button.secili { background: var(--accent); color: #111; }
+  .kaynak-sec button:focus-visible { outline: 2px solid var(--accent2); outline-offset: -2px; }
   .field-row input, .field-row textarea, .field-row select {
     background: var(--surface2);
     border: 1px solid var(--border);
@@ -1000,12 +1010,10 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
         <button type="button" id="meydan-sil" class="meydan-sil" style="display:none" onclick="meydanSil()"></button>
       </div>
       <div class="field-row">
-        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(virgülle ayır: A5406, B5406)</span></label>
+        <div class="ref-baslik"><label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(virgülle ayır: A5406, B5406)</span></label><span class="kaynak-sec" data-girdi="sb-refs"></span></div>
         <input type="text" id="sb-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'meydan')">
       </div>
-      <button class="btn btn-outline" id="fw-getir-btn" onclick="fetchFlightData()" style="margin-top:4px;">
-        🔄 Flight Watch'tan Getir
-      </button>
+      <button class="btn btn-outline kaynak-getir" id="fw-getir-btn" onclick="fetchFlightData()" style="margin-top:4px;">🔄 FW'den Getir</button>
       <div id="fw-status" style="font-size:0.82rem;color:var(--text-muted);min-height:18px;"></div>
       <!-- FLT PURPOSE - veri geldikten sonra göster -->
       <div id="fw-purpose-row" style="display:none;flex-direction:column;gap:4px;">
@@ -1026,10 +1034,10 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
     <!-- DALAMAN GÜMRÜK fields -->
     <div id="dalaman-fields" style="display:none;flex-direction:column;gap:10px;">
       <div class="field-row">
-        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div class="ref-baslik"><label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label><span class="kaynak-sec" data-girdi="dl-refs"></span></div>
         <div style="display:flex;gap:6px;">
           <input type="text" id="dl-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'dalaman')" style="flex:1;">
-          <button class="btn btn-outline" onclick="fetchTemplateData('dalaman')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+          <button class="btn btn-outline kaynak-getir" onclick="fetchTemplateData('dalaman')" style="white-space:nowrap;padding:6px 12px;">🔄 FW'den Getir</button>
         </div>
         <div id="dl-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
       </div>
@@ -1069,10 +1077,10 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
     <!-- İZMİR GÜMRÜK MESAİ fields -->
     <div id="izmir-fields" style="display:none;flex-direction:column;gap:10px;">
       <div class="field-row">
-        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div class="ref-baslik"><label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label><span class="kaynak-sec" data-girdi="iz-refs"></span></div>
         <div style="display:flex;gap:6px;">
           <input type="text" id="iz-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'izmir')" style="flex:1;">
-          <button class="btn btn-outline" onclick="fetchTemplateData('izmir')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+          <button class="btn btn-outline kaynak-getir" onclick="fetchTemplateData('izmir')" style="white-space:nowrap;padding:6px 12px;">🔄 FW'den Getir</button>
         </div>
         <div id="iz-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
       </div>
@@ -1104,10 +1112,10 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
     <!-- LTFM GAT GÜMRÜK fields -->
     <div id="ltfm-fields" style="display:none;flex-direction:column;gap:10px;">
       <div class="field-row">
-        <label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label>
+        <div class="ref-baslik"><label>REF NUMARALARI <span style="font-weight:400;font-size:0.78rem;color:var(--text-muted);">(ör: A5406, B5406)</span></label><span class="kaynak-sec" data-girdi="lt-refs"></span></div>
         <div style="display:flex;gap:6px;">
           <input type="text" id="lt-refs" placeholder="A5406, B5406 — Enter: getir, tekrar Enter: Tamam" autocomplete="off" onkeydown="refEnter(event,'ltfm')" style="flex:1;">
-          <button class="btn btn-outline" onclick="fetchTemplateData('ltfm')" style="white-space:nowrap;padding:6px 12px;">🔄 Getir</button>
+          <button class="btn btn-outline kaynak-getir" onclick="fetchTemplateData('ltfm')" style="white-space:nowrap;padding:6px 12px;">🔄 FW'den Getir</button>
         </div>
         <div id="lt-fw-status" style="font-size:0.8rem;color:var(--text-muted);min-height:16px;margin-top:4px;"></div>
       </div>
@@ -2045,13 +2053,14 @@ async function fetchFlightData() {
 
   const targetRefs = refsRaw.split(/[,;\s]+/).map(r => r.trim().toUpperCase()).filter(Boolean);
 
+  const kaynak = veriKaynagi;
   btn.disabled = true;
   btn.textContent = '⏳ Çekiliyor...';
   status.style.color = 'var(--text-muted)';
-  status.textContent = 'Flight Watch 2026 okunuyor...';
+  status.textContent = (kaynak === 'OM' ? 'OPS Manager' : 'Flight Watch 2026') + ' okunuyor...';
 
   try {
-    const result = await UATR.api('refs', { refs: targetRefs, meydan: meydan });
+    const result = await refVerisiGetir({ refs: targetRefs, meydan: meydan }, kaynak);
     if (result.error) throw new Error(result.error);
     const schedule = result.schedule || [];
     const aircraft = result.aircraft || {};
@@ -2060,9 +2069,10 @@ async function fetchFlightData() {
     if (schedule.length === 0) throw new Error('REF kodları bulunamadı: ' + targetRefs.join(', '));
 
     flightData = { airport, schedule, aircraft };
-    status.style.color = '#4caf50';
-    status.textContent = `✅ ${schedule.length} uçuş satırı bulundu — Tamam için tekrar Enter`;
-    _sonGetirilenRef.meydan = refNormal(refsRaw);
+    status.style.color = result.uyari ? '#e0a526' : '#4caf50';
+    status.textContent = `✅ ${schedule.length} uçuş satırı bulundu (${kaynak})` +
+      (result.uyari ? ' · ⚠️ ' + result.uyari : '') + ' — Tamam için tekrar Enter';
+    _sonGetirilenRef.meydan = refNormal(refsRaw) + '|' + kaynak;
     document.getElementById('sablon-tamam-btn').disabled = false;
     btn.textContent = '✅ Getirildi';
     btn.disabled = false;
@@ -2079,6 +2089,10 @@ async function fetchFlightData() {
     }
 
   } catch (err) {
+    // Eski (başka REF'lerin) verisiyle Tamam'a basılamasın
+    flightData = null;
+    document.getElementById('sablon-tamam-btn').disabled = true;
+    const pr = document.getElementById('fw-purpose-row'); if (pr) pr.style.display = 'none';
     status.style.color = '#e05';
     status.textContent = '❌ ' + err.message;
     btn.textContent = '🔄 Tekrar Dene';
@@ -2220,7 +2234,8 @@ function openSablonModal() {
   document.getElementById('sablon-tamam-btn').disabled = true;
   // Reset MEYDAN OLURU state
   const fwBtn = document.getElementById('fw-getir-btn');
-  if (fwBtn) { fwBtn.textContent = "🔄 Flight Watch'tan Getir"; fwBtn.disabled = false; }
+  if (fwBtn) { fwBtn.disabled = false; }
+  kaynakSecicileriniCiz();
   const pr = document.getElementById('fw-purpose-row'); if (pr) pr.style.display = 'none';
   const sm = document.getElementById('sb-ilgili-makam'); if (sm) sm.value = '';
   const dd = document.getElementById('dalaman-fields'); if (dd) dd.style.display = 'none';
@@ -2269,7 +2284,182 @@ function handleSablonKey(e) {
   }
 }
 
-// REF alanında Enter: önce Flight Watch'tan getirir; aynı REF'ler getirildikten sonra tekrar Enter → Tamam
+// ─── VERİ KAYNAĞI: FW (Flight Watch) ya da OM (OPS Manager) ─────────
+// REF alanlarının üstündeki FW | OM seçicisi hangi kaynaktan çekileceğini belirler.
+// Seçim bu tarayıcıda hatırlanır ve dört şablonda ortaktır. Kaynak değişince
+// getirilmiş veri geçersiz sayılır: Enter seçilen kaynaktan yeniden getirir.
+let veriKaynagi = (function () {
+  try { return localStorage.getItem('colet_kaynak') === 'OM' ? 'OM' : 'FW'; } catch (e) { return 'FW'; }
+})();
+function kaynakSecicileriniCiz() {
+  document.querySelectorAll('.kaynak-sec').forEach(el => {
+    if (!el.firstChild) {
+      el.setAttribute('role', 'radiogroup');
+      el.setAttribute('aria-label', 'Veri kaynağı');
+      el.innerHTML =
+        '<button type="button" role="radio" data-k="FW" title="FW: Flight Watch 2026 tablosundan çek (Google E-Tablolar)">FW</button>' +
+        '<button type="button" role="radio" data-k="OM" title="OM: OPS Manager\'dan çek (uçuşlar ve uçak evrakı veritabanı)">OM</button>';
+      el.querySelectorAll('button').forEach(b => { b.onclick = () => kaynakSec(b.dataset.k, el.dataset.girdi); });
+    }
+    el.querySelectorAll('button').forEach(b => {
+      const s = b.dataset.k === veriKaynagi;
+      b.classList.toggle('secili', s);
+      b.setAttribute('aria-checked', s ? 'true' : 'false');
+    });
+  });
+  document.querySelectorAll('.kaynak-getir').forEach(b => {
+    if (!b.disabled) b.textContent = '🔄 ' + veriKaynagi + "'den Getir";
+  });
+}
+function kaynakSec(k, girdiId) {
+  if (k !== 'FW' && k !== 'OM') return;
+  const degisti = k !== veriKaynagi;
+  veriKaynagi = k;
+  try { localStorage.setItem('colet_kaynak', k); } catch (e) {}
+  if (degisti) {
+    Object.keys(_sonGetirilenRef).forEach(t => delete _sonGetirilenRef[t]);
+    const ad = k === 'OM' ? "OPS Manager'dan" : "Flight Watch'tan";
+    ['fw-status', 'dl-fw-status', 'iz-fw-status', 'lt-fw-status'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.textContent) { el.style.color = 'var(--text-muted)'; el.textContent = 'Kaynak değişti — Enter ile ' + ad + ' yeniden getirin'; }
+    });
+    // MEYDAN OLURU tablosu getirilen veriden kurulur: öbür kaynağın verisiyle Tamam'a basılamasın
+    if (flightData && document.getElementById('sablon-tip').value === 'meydan_oluru') {
+      flightData = null;
+      document.getElementById('sablon-tamam-btn').disabled = true;
+      const pr = document.getElementById('fw-purpose-row'); if (pr) pr.style.display = 'none';
+    }
+    const fb = document.getElementById('fw-getir-btn'); if (fb) fb.disabled = false;
+  }
+  kaynakSecicileriniCiz();
+  const g = girdiId && document.getElementById(girdiId);
+  if (g) g.focus();
+}
+async function refVerisiGetir(istek, kaynak) {
+  if ((kaynak || veriKaynagi) === 'OM') return omRefVerisi(istek.refs, istek.meydan);
+  return UATR.api('refs', istek);
+}
+
+// ─── OPS MANAGER (OM) VERİSİ ─────────────────────────────
+// OM uçuşları Firestore'da "ops/data_u" belgesinde (U alanı, JSON metni), uçak bilgileri
+// "ops/data_ev" belgesinde (EVU alanı) durur; okuma 60 sn önbellekte tutulur.
+// Dönüşüm OM'nin "FW'ye yaz" işleviyle (omfwKayitKur → bacakKur) birebir aynıdır:
+//   - OM'de Türkiye tarafının tarih/saati YEREL (UTC+3), FW UTC tutar → 3 saat geri alınır
+//     (00:00–02:59 bir önceki günün 21:00–23:59'u olur);
+//   - karşı uç (geldiği yerden kalkış / gideceği yere varış) "fwKarsi" alanında zaten UTC'dir;
+//   - uçak bilgisi OM'nin AC sayfasına yazdığı gibi: firma adı, ICAO tip, MTOW, koltuk.
+let _omOnbellek = null, _omOnbellekZaman = 0;
+async function omVerisi() {
+  if (_omOnbellek && Date.now() - _omOnbellekZaman < 60000) return _omOnbellek;
+  if (typeof window.coletOmOku !== 'function') throw new Error('OPS Manager bağlantısı hazır değil, sayfayı yenileyin.');
+  const v = await window.coletOmOku();
+  _omOnbellek = v; _omOnbellekZaman = Date.now();
+  return v;
+}
+function omIsoTarih(t) { const m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : ''; }
+function omIsoGoster(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
+function omGunGeri(iso) {
+  const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function omUtcCevir(tarihIso, saat) {
+  let t = omIsoTarih(tarihIso);
+  const m = String(saat || '').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!m) return { tarih: t, saat: '' };
+  let sa = parseInt(m[1], 10) - 3;
+  if (sa < 0) { sa += 24; if (t) t = omGunGeri(t); }
+  return { tarih: t, saat: String(sa).padStart(2, '0') + ':' + m[2] };
+}
+function omHamTarih(s) {   // FW'den OM'ye gelmiş ham tarih metni → GG.AA.YYYY
+  s = String(s || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return omIsoGoster(s.slice(0, 10));
+  const m = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+  return m ? m[1].padStart(2, '0') + '.' + m[2].padStart(2, '0') + '.' + m[3] : s;
+}
+function omSaat(s) { const m = String(s || '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2, '0') + ':' + m[2] : String(s || '').trim(); }
+function omKarsiCoz(metin) {   // "20.12.2026 09:00" → { tarih:'2026-12-20', saat:'09:00' }
+  const p = String(metin || '').trim().split(/\s+/);
+  if (p.length === 1 && /^\d{1,2}:\d{2}(:\d{2})?$/.test(p[0])) return { tarih: '', saat: omSaat(p[0]) };
+  const m = (p[0] || '').match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
+  const tarih = m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : omIsoTarih(p[0]);
+  const sa = (p[1] || '').match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  return { tarih: tarih, saat: sa ? sa[1].padStart(2, '0') + ':' + sa[2] : '' };
+}
+function omHarfUyar(u, harf) {
+  const oflt = !!u._overflight || u.tip === 'oflt';
+  if (harf === 'P') return oflt;
+  if (oflt) return false;
+  return harf === 'A' ? (u.tip === 'inis' || u.tip === 'tech_in') : (u.tip === 'kalkis' || u.tip === 'tech_out');
+}
+function omBacak(u, ref) {
+  const tba = v => String(v || '').trim().toUpperCase() === 'TBA';
+  const meydan = u['havalimanıICAO'] || '';
+  let r;
+  if (u._overflight || u.tip === 'oflt') {
+    const f = u._fw || {};
+    r = { dep_date: omHamTarih(f.depTarih), from: f.from || u._from || '', stdz: omSaat(f.std || f.stdz),
+          arr_date: omHamTarih(f.arrTarih), to: f.to || u._to || '', staz: omSaat(f.sta || f.staz) };
+  } else {
+    const gelis = u.tip === 'inis' || u.tip === 'tech_in';
+    const k = omKarsiCoz(u.fwKarsi);
+    const z = omUtcCevir(u.tarih, u.saat);
+    const kendiTarih = tba(u.tarih) ? 'TBA' : omIsoGoster(z.tarih || omIsoTarih(u.tarih));
+    const kendiSaat  = tba(u.saat) ? 'TBA' : z.saat;
+    const karsiTarih = k.tarih ? omIsoGoster(k.tarih) : kendiTarih;
+    r = gelis
+      ? { dep_date: karsiTarih, from: u._from || '', stdz: k.saat, arr_date: kendiTarih, to: u._to || meydan, staz: kendiSaat }
+      : { dep_date: kendiTarih, from: u._from || meydan, stdz: kendiSaat, arr_date: karsiTarih, to: u._to || '', staz: k.saat };
+  }
+  r.csign    = String(u.reg || u.ucusNo || '').trim().toUpperCase();
+  r.operator = String(u.operator || '').trim();
+  r.pax      = (u.pax === 0 || u.pax) ? String(u.pax) : String(u._paxHam || '').trim();
+  r.crw      = (u.ekip === 0 || u.ekip) ? String(u.ekip) : '';
+  r.ref      = ref;
+  return r;
+}
+async function omRefVerisi(refler, meydan) {
+  const om = await omVerisi();
+  const schedule = [], yok = [], iptal = [];
+  refler.forEach(ref => {
+    const m = /^([ABP])(\d+)$/.exec(ref);
+    const bulunan = !m ? [] : om.U.filter(u => u && String(u.uatr == null ? '' : u.uatr).replace(/\D/g, '') === m[2] && omHarfUyar(u, m[1]));
+    if (!bulunan.length) { yok.push(ref); return; }
+    bulunan.forEach(u => { if (u._iptal && iptal.indexOf(ref) < 0) iptal.push(ref); schedule.push(omBacak(u, ref)); });
+  });
+  if (!schedule.length) return { error: "OPS Manager'da bulunamadı: " + yok.join(', ') };
+  // Zaman sırası (FW tablosundaki gibi): kalkış tarihi + saati; TBA ve boşlar sona
+  const anahtar = s => { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s.dep_date || ''); return m ? m[3] + m[2] + m[1] + ' ' + (s.stdz || '99:99') : '99999999'; };
+  schedule.forEach((s, i) => { s._sira = i; });
+  schedule.sort((a, b) => (anahtar(a) < anahtar(b) ? -1 : anahtar(a) > anahtar(b) ? 1 : a._sira - b._sira));
+  schedule.forEach(s => { delete s._sira; });
+
+  const ilk = schedule.find(s => s.csign) || {};
+  const kuyruk = ilk.csign || '';
+  let ev = null;
+  if (kuyruk && om.EVU) {
+    ev = om.EVU[kuyruk] || null;
+    if (!ev) {
+      const sade = kuyruk.replace(/[^A-Z0-9]/g, '');
+      const anah = Object.keys(om.EVU).find(k => k.toUpperCase().replace(/[^A-Z0-9]/g, '') === sade);
+      if (anah) ev = om.EVU[anah];
+    }
+  }
+  const aircraft = {
+    tail: kuyruk,
+    operator: (ev && ev.firmaAd) || ilk.operator || '',
+    type: ev ? String(ev.icao || ev.tamTip || '') : '',
+    mtow: ev && ev.mtow != null ? String(ev.mtow) : '',
+    seat_cap: ev && ev.koltuk != null ? String(ev.koltuk) : '',
+    flt_purpose: ''
+  };
+  const uyarilar = [];
+  if (yok.length) uyarilar.push(yok.join(', ') + " OM'de yok");
+  if (iptal.length) uyarilar.push(iptal.join(', ') + " OM'de iptal (CNX)");
+  return { ok: true, airport: meydan || '', schedule: schedule, aircraft: aircraft, uyari: uyarilar.join(' · ') };
+}
+
+// REF alanında Enter: önce seçili kaynaktan (FW ya da OM) getirir; aynı REF'ler aynı kaynaktan
+// getirildikten sonra tekrar Enter → Tamam
 const _sonGetirilenRef = {};
 const _refMesgul = {};
 function refNormal(v) {
@@ -2282,7 +2472,7 @@ function refEnter(e, tip) {
   const id = { meydan: 'sb-refs', dalaman: 'dl-refs', izmir: 'iz-refs', ltfm: 'lt-refs' }[tip];
   const deger = refNormal(document.getElementById(id).value);
   const tamam = document.getElementById('sablon-tamam-btn');
-  if (deger && _sonGetirilenRef[tip] === deger && !tamam.disabled) { applySablon(); return; }
+  if (deger && _sonGetirilenRef[tip] === deger + '|' + veriKaynagi && !tamam.disabled) { applySablon(); return; }
   if (tip === 'meydan') {
     if (!document.getElementById('fw-getir-btn').disabled) fetchFlightData();
   } else {
@@ -2691,8 +2881,9 @@ async function fetchTemplateData(tip) {
   status.style.color = 'var(--text-muted)';
   status.textContent = '⏳ Çekiliyor...';
 
+  const kaynak = veriKaynagi;
   try {
-    const result = await UATR.api('refs', { refs: targetRefs });
+    const result = await refVerisiGetir({ refs: targetRefs }, kaynak);
     if (result.error) throw new Error(result.error);
     const sch = result.schedule || [];
     if (sch.length === 0) throw new Error('REF bulunamadı');
@@ -2725,9 +2916,10 @@ async function fetchTemplateData(tip) {
       document.getElementById('lt-gidis-yer').value   = gidis.to || '';
     }
 
-    status.style.color = '#4caf50';
-    status.textContent = `✅ ${sch.length} bacak bulundu, alanlar dolduruldu — Tamam için tekrar Enter`;
-    _sonGetirilenRef[tip] = refNormal(refsRaw);
+    status.style.color = result.uyari ? '#e0a526' : '#4caf50';
+    status.textContent = `✅ ${sch.length} bacak bulundu (${kaynak}), alanlar dolduruldu` +
+      (result.uyari ? ' · ⚠️ ' + result.uyari : '') + ' — Tamam için tekrar Enter';
+    _sonGetirilenRef[tip] = refNormal(refsRaw) + '|' + kaynak;
 
   } catch (err) {
     status.style.color = '#e05';
@@ -3092,6 +3284,7 @@ function fitPreview() {
   area.style.height  = Math.round(1123 * s + 8) + 'px';
 }
 
+kaynakSecicileriniCiz();
 window.addEventListener('resize', fitPreview);
 window.addEventListener('orientationchange', function () { setTimeout(fitPreview, 250); });
 setTimeout(fitPreview, 60);
@@ -3101,7 +3294,29 @@ setTimeout(fitPreview, 600);
 <script src="firebase-ayar.js"></script>
 <script type="module">
   import './ortak.js';
-  import { doc, setDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+  import { doc, setDoc, getDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+  // OPS Manager verisi (yalnız OKUNUR, hiçbir şey yazılmaz): uçuşlar ops/data_u, uçak evrakı ops/data_ev.
+  // Eski düzende uçuşlar tek "ops/data" belgesindeydi; data_u yoksa oradan okunur.
+  window.coletOmOku = async function () {
+    const coz = (metin, bos) => { try { const x = JSON.parse(metin); return x == null ? bos : x; } catch (e) { return bos; } };
+    const oku = async ad => {
+      try { return await getDoc(doc(UATR.db, 'ops', ad)); }
+      catch (e) {
+        if (e && (e.code === 'permission-denied' || /permission/i.test(e.message || '')))
+          throw new Error('OPS Manager verisini okuma izni yok (hesap OPS Manager kullanıcı listesinde olmalı).');
+        throw new Error('OPS Manager verisi okunamadı: ' + ((e && e.message) || e));
+      }
+    };
+    const [su, sev] = await Promise.all([oku('data_u'), oku('data_ev')]);
+    let U = su.exists() ? coz(su.data().U, null) : null;
+    if (!Array.isArray(U)) {
+      const sd = await oku('data');
+      U = sd.exists() ? coz(sd.data().U, []) : [];
+    }
+    const EVU = sev.exists() ? coz(sev.data().EVU, {}) : {};
+    return { U: Array.isArray(U) ? U : [], EVU: (EVU && typeof EVU === 'object' && !Array.isArray(EVU)) ? EVU : {} };
+  };
 
   // Şablon e-posta adresini Firestore'a yazar (kural: yalnızca yönetici yazabilir).
   // merge: antet ve Apps Script adresi gibi diğer alanlar korunur.

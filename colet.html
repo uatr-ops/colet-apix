@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-20 23:34">
+<meta name="uatr-surum" content="2026-12-21 01:36">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
      Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
@@ -2100,6 +2100,24 @@ async function fetchFlightData() {
   }
 }
 
+// MTOW yazıda TON olarak; başlamış ton yukarı yuvarlanır: 19440 kg → 20, 19000 kg → 19.
+// Kaynakta kg (19440, 19.440, 19,440, "19440 kg"), libre ("42857 lbs") ya da ton (19.44, "20 t")
+// gelebilir; 1000'den küçük sayı zaten ton sayılır. Sayıya çevrilemeyen değer olduğu gibi yazılır.
+function mtowTon(v) {
+  const ham = String(v == null ? '' : v).trim();
+  if (!ham) return '';
+  const lb = /\blbs?\b/i.test(ham);
+  const tonBirim = /\d\s*(t|ton|tons|tonne|tonnes)\b/i.test(ham);
+  const s = ham.replace(/[^\d.,]/g, '');
+  if (!s) return ham;
+  let n;
+  if (!tonBirim && /^\d{1,3}([.,]\d{3})+$/.test(s)) n = parseFloat(s.replace(/[.,]/g, ''));  // binlik ayraçlı: 19.440 / 19,440
+  else n = parseFloat(s.replace(',', '.'));
+  if (!isFinite(n) || n <= 0) return ham;
+  const kg = lb ? n * 0.45359237 : (tonBirim || n < 1000) ? n * 1000 : n;
+  return String(Math.ceil(kg / 1000 - 1e-9));
+}
+
 function buildFlightTableHTML(data) {
   const cols = ['DEP DATE','C/SIGN','FROM','STDz','TO','STAz','PAX','CRW','REF'];
   const keys = ['dep_date','csign','from','stdz','to','staz','pax','crw','ref'];
@@ -2139,7 +2157,7 @@ function buildFlightTableHTML(data) {
   html += `<table style="margin-top:10px;font-size:11px;font-family:'Times New Roman',serif;border-collapse:collapse;">`;
   const acRows = [
     ['TAIL', ac.tail], ['OPERATOR', ac.operator], ['TYPE', ac.type],
-    ['MTOW', ac.mtow], ['SEAT CAP.', ac.seat_cap], ['FLT PURPOSE', ac.flt_purpose]
+    ['MTOW', mtowTon(ac.mtow)], ['SEAT CAP.', ac.seat_cap], ['FLT PURPOSE', ac.flt_purpose]
   ];
   acRows.forEach(([label, val]) => {
     if (!val) return;

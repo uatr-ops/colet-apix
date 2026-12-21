@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-21 01:36">
+<meta name="uatr-surum" content="2026-12-21 14:42">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
      Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
@@ -808,7 +808,7 @@
           <div class="field-row">
             <label>SAYI / KAYIT NO</label>
             <div style="display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
-              <span style="padding:0 10px;color:var(--text-muted);font-size:0.88rem;white-space:nowrap;border-right:1px solid var(--border);line-height:38px;">UATR-2026-</span>
+              <span style="padding:0 10px;color:var(--text-muted);font-size:0.88rem;white-space:nowrap;border-right:1px solid var(--border);line-height:38px;" id="f-sayi-onek">UATR-2026-</span>
               <input type="text" id="f-sayi-suffix" placeholder="128" style="border:none;background:transparent;flex:1;padding:0 10px;" oninput="syncSayi();updatePreview()"><input type="hidden" id="f-sayi" value="">
             </div>
           </div>
@@ -1194,7 +1194,7 @@ ATATÜRK HAVALİMANI BAŞMÜDÜRLÜĞÜNE" style="min-height:64px;resize:vertica
       📋 TAAHHÜTLER'e Kaydet
     </div>
     <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:16px;">
-      Bu kayıt TAAHHÜTLER / 2026 sayfasına eklenecek:
+      Bu kayıt TAAHHÜTLER / <span id="th-yil">2026</span> sayfasına eklenecek:
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;">
       <div class="field-row">
@@ -1389,9 +1389,55 @@ function removeLetterhead() {
 }
 
 // ─── PREVIEW UPDATE ───────────────────────────────────────
+// ─── SAYI YILI ────────────────────────────────────────────
+// Sayı "UATR-<yıl>-<sıra>". Yıl, sıradaki numarayı veren arka ucun bildirdiği yıldır
+// (TAAHHÜTLER'de o yılın sayfası sayılır: 1 Ocak 2027'den itibaren UATR-2027-1, 2, 3 …).
+// Numara alınamadıysa İstanbul saatine göre bu yıl. Sayfa yılbaşını açık geçirirse
+// sekmeye dönüldüğünde / Temizle'de numara yeni yılın sayfasından yeniden alınır.
+let sayiYili = '', otomatikSira = '', sayiSorulanYil = '';
+function istanbulYili() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric' }).format(new Date()); }
+  catch (e) { return String(new Date().getFullYear()); }
+}
+function sayiOnEki() { return 'UATR-' + (sayiYili || istanbulYili()) + '-'; }
+function sayidanYil(sayi) { const m = /^UATR-(\d{4})-/i.exec(String(sayi || '')); return m ? m[1] : ''; }
+async function siradakiSayiyiGetir() {
+  const suffixInput = document.getElementById('f-sayi-suffix');
+  const onceki = suffixInput.value.trim();
+  try {
+    suffixInput.placeholder = '⏳';
+    sayiSorulanYil = istanbulYili();
+    const data = await UATR.api('nextsayi');
+    if (data.next) {
+      // Elle yazılmış bir numaraya ve onun yılına dokunulmaz (ör. 1 Ocak'ta 2026'nın
+      // bir yazısı yeniden hazırlanıyorsa); Temizle'den sonra yeni yılın numarası gelir.
+      if (!onceki || onceki === otomatikSira) {
+        // Yılı bildirmeyen eski arka uç hep TAAHHÜTLER / 2026 sayfasını sayar
+        sayiYili = /^\d{4}$/.test(String(data.yil || '')) ? String(data.yil) : '2026';
+        suffixInput.value = String(data.next);
+        otomatikSira = String(data.next);
+      }
+      syncSayi();
+      updatePreview();
+    }
+  } catch (err) {
+    console.warn('Sıradaki sayı alınamadı:', err.message);
+  } finally {
+    suffixInput.placeholder = '128';
+  }
+}
+// Yılbaşı sayfa açıkken geçtiyse numarayı yeni yılın sayfasından yeniden al
+// (sekmeye dönüşte bu yıl için bir kez; Temizle'de her zaman)
+function yilDonduMu() { return !!sayiYili && sayiYili < istanbulYili(); }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && yilDonduMu() && sayiSorulanYil < istanbulYili()) siradakiSayiyiGetir();
+});
 function syncSayi() {
+  const onek = sayiOnEki();
+  const el = document.getElementById('f-sayi-onek');
+  if (el) el.textContent = onek;
   const suffix = document.getElementById('f-sayi-suffix').value.trim();
-  document.getElementById('f-sayi').value = suffix ? 'UATR-2026-' + suffix : '';
+  document.getElementById('f-sayi').value = suffix ? onek + suffix : '';
 }
 
 function updatePreview() {
@@ -1557,6 +1603,7 @@ function formatDateInput(input) {
 function clearForm() {
   document.getElementById('f-sayi-suffix').value = '';
   syncSayi();
+  if (yilDonduMu()) siradakiSayiyiGetir();
   document.getElementById('p-flight-wrap').style.display = 'none';
   flightData = null;
   ['f-tarih','f-konu','f-alici','f-metin'].forEach(id => {
@@ -1602,7 +1649,7 @@ async function generatePDF() {
     // ─── Dosya adı oluştur ───────────────────────────────
     const MONTHS_EN = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
-    // 1) Sayı: UATR-2026-149 → 2026-149
+    // 1) Sayı: UATR-2027-149 → 2027-149 (Drive'da yılın klasörünü bu önek belirler)
     const sayiFull = document.getElementById('f-sayi').value || '';
     const sayiPart = sayiFull.replace(/^UATR-/i, '');
 
@@ -1694,8 +1741,7 @@ function loadTemplate(id) {
 
   const f = t.fields || {};
   const savedSayi = f.sayi || '';
-  const prefix = 'UATR-2026-';
-  document.getElementById('f-sayi-suffix').value = savedSayi.startsWith(prefix) ? savedSayi.slice(prefix.length) : savedSayi;
+  document.getElementById('f-sayi-suffix').value = savedSayi.replace(/^UATR-\d{4}-/i, '');
   syncSayi();
   document.getElementById('f-tarih').value = f.tarih || '';
   document.getElementById('f-konu').value = f.konu || '';
@@ -1762,6 +1808,20 @@ function bugunTarih() {
          String(n.getMonth()+1).padStart(2,'0') + '.' + n.getFullYear();
 }
 
+// Yılı yazılmamış gün.ay için yıl: normalde bu yıl. Yıl dönümüne yakın günlerde öbür yıl
+// daha akla yatkındır: Aralık sonunda yazılan "02.01" gelecek yılın, Ocak başında yazılan
+// "28.12" geçen yılın tarihidir. Kural: bu yılki tarih bugünden 300 günden fazla ilerideyse
+// geçen yıl, 300 günden fazla gerideyse gelecek yıl alınır (yılın ortasında hiç değişmez).
+function varsayilanYil(gun, ay) {
+  const n = new Date(), y = n.getFullYear();
+  const g = parseInt(gun, 10), a = parseInt(ay, 10);
+  if (!(g >= 1 && g <= 31 && a >= 1 && a <= 12)) return y;
+  const fark = (new Date(y, a - 1, g) - new Date(y, n.getMonth(), n.getDate())) / 86400000;
+  if (fark > 300) return y - 1;
+  if (fark < -300) return y + 1;
+  return y;
+}
+
 function parseSmartDate(val) {
   val = val.trim();
   if (!val) return '';
@@ -1790,7 +1850,7 @@ function parseSmartDate(val) {
       // İki parça → gün, ay, bu yıl
       d = parts[0].padStart(2, '0');
       m = parts[1].padStart(2, '0');
-      y = curYear;
+      y = varsayilanYil(d, m);
     } else {
       // Üç parça → gün, ay, yıl
       d = parts[0].padStart(2, '0');
@@ -1808,10 +1868,10 @@ function parseSmartDate(val) {
     return digits.padStart(2, '0') + '.' + curMonth + '.' + curYear;
   } else if (digits.length === 3) {
     // DMM → bu yıl
-    return ('0' + digits[0]) + '.' + digits.slice(1) + '.' + curYear;
+    return ('0' + digits[0]) + '.' + digits.slice(1) + '.' + varsayilanYil(digits[0], digits.slice(1));
   } else if (digits.length === 4) {
     // DDMM → bu yıl
-    return digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + curYear;
+    return digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + varsayilanYil(digits.slice(0,2), digits.slice(2,4));
   } else if (digits.length === 5) {
     // DMMYY veya DDMMY — DDMMY daha mantıklı
     return ('0' + digits[0]) + '.' + digits.slice(1,3) + '.20' + digits.slice(3);
@@ -2951,6 +3011,12 @@ async function fetchTemplateData(tip) {
 // ─── LTBA YOLLUK ve MESAİ ────────────────────────────────
 let ucusListesi = null;
 let ucusListesiAy = '';
+let ucusListesiYil = '';
+// Seçilen ay bu aydan sonraysa geçen yılın ayıdır (Ocak'ta ARALIK → geçen yılın Aralık'ı)
+function ucusListesiYiliBul(ay) {
+  const n = new Date(), buAy = n.getMonth() + 1, buYil = n.getFullYear();
+  return String(parseInt(ay, 10) > buAy ? buYil - 1 : buYil);
+}
 let ucusListesiAyNo = '';
 function ymAyDegisti() {
   const ay = document.getElementById('ym-ay').value;
@@ -2979,13 +3045,15 @@ async function fetchUcusListesi() {
   status.textContent = 'Service Orders okunuyor...';
 
   try {
-    const data = await UATR.api('ucuslistesi', { ay: ay });
+    const istenenYil = ucusListesiYiliBul(ay);
+    const data = await UATR.api('ucuslistesi', { ay: ay, yil: istenenYil });
     if (data.error) throw new Error(data.error);
     const rows = data.rows || [];
     if (rows.length === 0) throw new Error('Bu ayda LTBA uçuşu bulunamadı');
 
     ucusListesi = rows;
     ucusListesiAy = AY_ADLARI[parseInt(ay,10) - 1];
+    ucusListesiYil = /^\d{4}$/.test(String(data.yil || '')) ? String(data.yil) : istenenYil;
     ucusListesiAyNo = ay;
     status.style.color = '#4caf50';
     status.textContent = '✅ ' + rows.length + ' uçuş bulundu — Tamam için Enter';
@@ -3032,7 +3100,7 @@ async function generateUcusTablosuPDF() {
     inner.style.cssText = "position:absolute;top:0;left:0;right:0;bottom:0;padding:105px 55px 250px 55px;box-sizing:border-box;font-family:'Times New Roman',serif;color:#1a1a1a;";
 
     let html = '<div style="text-align:center;font-weight:bold;font-size:15px;margin-bottom:14px;">EK-1: UÇUŞ TABLOSU — ' +
-               ucusListesiAy + ' ' + new Date().getFullYear() + '</div>';
+               ucusListesiAy + ' ' + (ucusListesiYil || new Date().getFullYear()) + '</div>';
     html += '<table style="width:100%;border-collapse:collapse;font-size:10.5px;">';
     html += '<tr style="font-weight:bold;border-bottom:2px solid #1a5c28;color:#1a5c28;">' +
             '<th style="padding:4px 3px;text-align:left;">OPERATÖR</th>' +
@@ -3110,6 +3178,7 @@ function openTaahhutModal(fileName) {
     if (parts.length > 2) aciklama = parts.slice(2).join(' - ');
   }
 
+  document.getElementById('th-yil').textContent = sayidanYil(document.getElementById('f-sayi').value) || sayiYili || istanbulYili();
   document.getElementById('th-reg').value = konu.toUpperCase();
   document.getElementById('th-sira').value = sira;
   document.getElementById('th-aciklama').value = aciklama.toUpperCase();
@@ -3139,7 +3208,8 @@ async function taahhutCevap(evet, forceMode) {
 
   try {
     const data = await UATR.api('savetaahhut', {
-      reg: reg, sira: sira, aciklama: aciklama, mode: forceMode || ''
+      reg: reg, sira: sira, aciklama: aciklama, mode: forceMode || '',
+      yil: document.getElementById('th-yil').textContent.trim()
     });
 
     // Aynı SIRA zaten var → kullanıcıya sor
@@ -3252,24 +3322,7 @@ function coletBaslat() {
   updatePreview();
 
   // ─── SIRADAKI SAYI NUMARASINI ÇEK ────────────────────────
-  (async function fetchNextSayi() {
-    const suffixInput = document.getElementById('f-sayi-suffix');
-    try {
-      suffixInput.placeholder = '⏳';
-      const data = await UATR.api('nextsayi');
-      if (data.next) {
-        suffixInput.value = String(data.next);
-        syncSayi();
-        updatePreview();
-        suffixInput.placeholder = '128';
-      } else {
-        suffixInput.placeholder = '128';
-      }
-    } catch (err) {
-      suffixInput.placeholder = '128';
-      console.warn('Sıradaki sayı alınamadı:', err.message);
-    }
-  })();
+  siradakiSayiyiGetir();
 
 
 }

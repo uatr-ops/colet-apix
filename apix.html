@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-24 15:34">
+<meta name="uatr-surum" content="2026-12-24 16:15">
 <!-- Açılış yükleyicisi kaldırıldı: site adresten açılıyor, güncelleme sayfa yenilemekle oluyor. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
@@ -449,6 +449,11 @@ details > summary { cursor: pointer; font-weight: 500; width: fit-content; paddi
   .ub-surum.yeni, .ub-surum.onay { border-color:var(--warn-ink); color:var(--warn-ink); background:var(--warn-bg); }
   .ub-surum.yeni::before, .ub-surum.onay::before { background:var(--warn-ink); animation:ubNabiz 1.6s ease-in-out infinite; }
   .ub-surum.onay { font-weight:600; }
+  .ub-surum.denetleniyor::before { animation:ubNabiz 1s ease-in-out infinite; }
+  .ub-surum.yukleniyor, .ub-surum.bekliyor, .ub-surum.hata { border-color:var(--warn-ink); color:var(--warn-ink); background:var(--warn-bg); }
+  .ub-surum.yukleniyor::before, .ub-surum.bekliyor::before, .ub-surum.hata::before { background:var(--warn-ink); animation:ubNabiz 1.6s ease-in-out infinite; }
+  .ub-surum.yuklendi { border-color:var(--ok); color:var(--ok); font-weight:600; }
+  .ub-surum.yuklendi::before { background:var(--ok); }
   @keyframes ubNabiz { 50% { opacity:.3; } }
   @media (prefers-reduced-motion: reduce) { .ub-surum::before { animation:none !important; } }
   @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; } }
@@ -3261,6 +3266,12 @@ if (typeof module !== 'undefined') module.exports = GV;
      Ucuncu taraf okuma aracilari ve eski kendini guncelleme kodu guvenlik nedeniyle kaldirildi: sahte bir sayfa
      yanlis vize kurali yazdirabilirdi. */
   function idle() { return !S.files.length && !(S.rows && S.rows.length) && !S.busy; }
+  /* Yeni sürüm kendiliğinden yüklenirken yarım iş kaybolmasın (ortak.js): listede kişi, okunmayı bekleyen belge,
+     okuma sürüyor ya da kutuya yazılmış metin varsa beklenir; "Listeyi temizle" sonrası yüklenir */
+  window.uatrMesgul = function () {
+    return !!((S.rows && S.rows.length) || S.busy || S.files.some(function (f) { return f.status === 'wait'; }) ||
+      ($('pasteText') && $('pasteText').value.trim()) || ($('visaText') && $('visaText').value.trim()));
+  };
   // Mesaj kutusu kendiliginden kapanir: "guncel" bilgisi kisa, indirme talimati ve hatalar daha uzun kalir; fare ustundeyken beklenir
   var appMsgTimer = null, appMsgLeft = 0, appMsgStart = 0;
   function hideAppMsg() { clearTimeout(appMsgTimer); appMsgTimer = null; var b = $('appMsg'); b.classList.add('fade'); setTimeout(function () { if (b.classList.contains('fade')) { b.hidden = true; b.classList.remove('fade'); } }, 400); }
@@ -4474,6 +4485,7 @@ if (typeof module !== 'undefined') module.exports = GV;
     $('clearRows').onclick = function () {
       if (!S.rows.length) return;
       S.rows = []; S.legs = []; S.flight = {}; S.nameDirty = false; refreshArrDep(); suggestName(); renderGrid(); note('scanStatus', 'Liste temizlendi.', '');
+      if (window.uatrTemiz) window.uatrTemiz();     /* bekleyen yeni sürüm varsa şimdi yüklenir (ortak.js) */
     };
     $('fileName').oninput = function () { S.nameDirty = true; };
     $('dlBtn').onclick = download;
@@ -4556,7 +4568,7 @@ if (typeof module !== 'undefined') module.exports = GV;
 
 <script src="firebase-ayar.js"></script>
 <script type="module">
-  import './ortak.js';
+  import './ortak.js?v=2026-12-24-1615';
   await UATR.sayfayiKoru('apix');
 </script>
 </body>

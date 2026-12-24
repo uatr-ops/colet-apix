@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-21 14:42">
+<meta name="uatr-surum" content="2026-12-24 16:15">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
      Bir saldırgan sayfaya kod sokmayı başarsa bile başka bir sunucudan betik yükleyemez, veriyi başka sunucuya gönderemez. -->
@@ -763,6 +763,11 @@
     .ub-surum.yeni::before, .ub-surum.onay::before { background:#c8a96e; animation:ubNabiz 1.6s ease-in-out infinite; }
     .ub-surum.yeni:hover, .ub-surum.onay:hover { background:rgba(200,169,110,.2); color:#c8a96e; }
     .ub-surum.onay { font-weight:600; }
+    .ub-surum.denetleniyor::before { animation:ubNabiz 1s ease-in-out infinite; }
+    .ub-surum.yukleniyor, .ub-surum.bekliyor, .ub-surum.hata { border-color:#c8a96e; color:#c8a96e; background:rgba(200,169,110,.1); }
+    .ub-surum.yukleniyor::before, .ub-surum.bekliyor::before, .ub-surum.hata::before { background:#c8a96e; animation:ubNabiz 1.6s ease-in-out infinite; }
+    .ub-surum.yuklendi { border-color:#27ae60; color:#6fcf97; background:rgba(39,174,96,.12); font-weight:600; }
+    .ub-surum.yuklendi::before { background:#27ae60; }
     @keyframes ubNabiz { 50% { opacity:.3; } }
     @media (prefers-reduced-motion: reduce) { .ub-surum::before { animation:none !important; } }
     @media (max-width:1000px){ #uatr-bar{ gap:12px; padding:10px 14px; flex-wrap:wrap; }
@@ -1612,7 +1617,18 @@ function clearForm() {
   mailBilgiGoster('');
   updatePreview();
   showToast('Form temizlendi');
+  if (window.uatrTemiz) window.uatrTemiz();      /* yarım iş bitti: bekleyen yeni sürüm varsa yüklenir (ortak.js) */
 }
+
+/* Yarım iş var mı? (ortak.js sorar) Uçuş seçilmişse ya da ekranda doldurulmuş bir yazı alanı varsa
+   yeni sürüm hemen yüklenmez; "Temizle"den sonra yüklenir. Sayı ve tarih kendiliğinden dolduğu için sayılmaz. */
+window.uatrMesgul = function () {
+  if (flightData) return true;
+  if (['f-konu', 'f-alici', 'f-metin'].some(id => { const e = document.getElementById(id); return e && e.value.trim(); })) return true;
+  return Array.from(document.querySelectorAll('input[type=text], input:not([type]), input[type=search], textarea')).some(e =>
+    e.offsetParent !== null && !e.closest('#uatr-bar, #uatr-sifre') &&
+    !['f-sayi-suffix', 'f-sayi', 'f-tarih'].includes(e.id) && e.value.trim());
+};
 
 // ─── PDF GENERATION ───────────────────────────────────────
 async function generatePDF() {
@@ -3364,7 +3380,7 @@ setTimeout(fitPreview, 600);
 
 <script src="firebase-ayar.js"></script>
 <script type="module">
-  import './ortak.js';
+  import './ortak.js?v=2026-12-24-1615';
   import { doc, setDoc, getDoc, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
   // OPS Manager verisi (yalnız OKUNUR, hiçbir şey yazılmaz): uçuşlar ops/data_u, uçak evrakı ops/data_ev.

@@ -46,18 +46,28 @@ const SAYFALAR = [
   { id: 'apix',  ad: 'ApiX',  dosya: 'apix.html',  alt: 'Vize ve Giriş Kontrolü' }
 ];
 
-/* ─── Sürüm göstergesi ─────────────────────────────────────
+/* ─── Sürüm denetimi ve kendiliğinden güncelleme ────────────
    CoLet ve ApiX'in başında <meta name="uatr-surum" content="YYYY-AA-GG SS:DD"> var.
    Üst menünün sağındaki gösterge, açık sayfanın sürümünü sitedeki dosyanınkiyle
-   karşılaştırır:
-     - aynıysa (ya da açık sayfa daha yeniyse) → "Güncel · 18.12.2026 13:47"
-     - sitede daha yenisi varsa              → "Yeni sürüm var · Yenile"
-     - site okunamazsa                       → yalnız açık sayfanın sürümü
+   karşılaştırır (OPS Manager'daki gibi):
+     - denetlerken                          → "Güncelleme denetleniyor…"
+     - aynıysa (ya da açık sayfa yeniyse)   → "Güncel · 24.12.2026 15:34"
+     - sitede daha yenisi varsa             → "Yeni sürüm var · güncelleniyor…" ve sayfa
+                                              kendiliğinden yeni sürümle açılır; ardından
+                                              "Güncel sürüm yüklendi · …" yazar
+     - yarım iş varsa (CoLet'te yazılmış form, ApiX'te liste ya da belge)
+                                            → "Yeni sürüm hazır · iş bitince yüklenecek";
+                                              iş bitince (Temizle, Listeyi temizle) kendisi yükler.
+                                              Beklemeden yüklemek için iki tıklama yeter.
+     - site okunamazsa                      → yalnız açık sayfanın sürümü
    Sitedeki dosyanın yalnız ilk 4 KB'ı istenir. Adrese eklenen ?surum=… tarayıcı ve
-   GitHub önbelleğini atlatır; böylece yükleme yapılır yapılmaz yeni sürüm görülür.
+   GitHub önbelleğini atlatır; yeni sürüm de ?yeni=… adresiyle açılır.
    Sayfa açılınca, sekmeye geri dönülünce ve 15 dakikada bir denetlenir.
-   "Yenile" iki tıklama ister: ilk tıklama sorar, ikincisi yeniler (yarım iş kaybolmasın). */
+   Sonsuz yenileme koruması: aynı sürüm için bir kez yenilenip hâlâ eski sürüm
+   geliyorsa durulur ve "Ctrl+Shift+R" önerilir. */
 const SURUM_RE = /<meta\s+name=["']uatr-surum["']\s+content=["']([^"']+)["']/i;
+const SURUM_DENENDI = 'uatr_surum_denendi:' + location.pathname;
+const SURUM_YUKLENDI = 'uatr_surum_yuklendi:' + location.pathname;
 function sayfaSurumu() {
   const m = document.querySelector('meta[name="uatr-surum"]');
   return m ? (m.getAttribute('content') || '').trim() : '';
@@ -66,7 +76,12 @@ function surumYaz(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})$/.exec(s || '');
   return m ? m[3] + '.' + m[2] + '.' + m[1] + ' ' + m[4] : String(s || '');
 }
-let surumSon = 0, surumSitede = '', surumOnayZamani = null;
+const oturum = {
+  al(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  yaz(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+  sil(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+};
+let surumSon = 0, surumSitede = '', surumOnayZamani = null, surumBekleZamani = null, surumYuklendiZamani = null;
 function surumGoster(durum, metin, ipucu) {
   const el = document.getElementById('ub-surum');
   if (!el) return;
@@ -76,62 +91,130 @@ function surumGoster(durum, metin, ipucu) {
   el.title = ipucu;
   el.setAttribute('aria-label', ipucu);
 }
+
+/* Yarım iş var mı? Sayfa kendi kuralını verebilir (ApiX: window.uatrMesgul).
+   Vermezse: kullanıcı sayfada bir şey yazdıysa yarım iş sayılır; sayfa işi bitince
+   window.uatrTemiz() çağırır (CoLet: Temizle). Üst menü ve şifre penceresi sayılmaz. */
+let uatrKirli = false;
+function yazildi(e) {
+  if (!e.isTrusted || !e.target || !e.target.closest) return;
+  if (e.target.closest('#uatr-bar, #uatr-sifre')) return;
+  uatrKirli = true;
+}
+document.addEventListener('input', yazildi, true);
+document.addEventListener('change', yazildi, true);
+function mesgul() {
+  if (typeof window.uatrMesgul === 'function') { try { return !!window.uatrMesgul(); } catch (e) { return true; } }
+  return uatrKirli;
+}
+window.uatrTemiz = function () { uatrKirli = false; surumBekleyeniDene(); };
+
+function surumGuncelGoster(bu) {
+  const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  surumGoster('guncel', 'Güncel · ' + surumYaz(bu),
+    'Açık sayfa sitedeki en son sürüm: ' + surumYaz(bu) + '. Son denetim ' + saat + '. Tıklayınca yeniden denetlenir.');
+}
+function surumYukle(sitede) {
+  clearInterval(surumBekleZamani); surumBekleZamani = null;
+  oturum.yaz(SURUM_DENENDI, sitede);
+  oturum.yaz(SURUM_YUKLENDI, sitede);
+  surumGoster('yukleniyor', 'Yeni sürüm var · güncelleniyor…',
+    'Sitede daha yeni sürüm var: ' + surumYaz(sitede) + '. Sayfa yeni sürümle açılıyor.');
+  setTimeout(() => location.replace(location.pathname + '?yeni=' + Date.now() + location.hash), 1500);
+}
+function surumBekleyeniDene() {
+  const el = document.getElementById('ub-surum');
+  if (!el || el.dataset.durum !== 'bekliyor' || !surumSitede) return;
+  if (!mesgul()) surumYukle(surumSitede);
+}
+function surumBekletGoster() {
+  surumGoster('bekliyor', 'Yeni sürüm hazır · iş bitince yüklenecek',
+    'Sitede daha yeni sürüm var: ' + surumYaz(surumSitede) + '. Açık sayfa: ' + surumYaz(sayfaSurumu()) +
+    '. Yarım işiniz bittiğinde (Temizle / Listeyi temizle) sayfa kendiliğinden yeni sürümle açılır. Hemen yüklemek için iki kez tıklayın; yarım iş silinir.');
+}
+function surumYeniBulundu(sitede) {
+  surumSitede = sitede;
+  /* bu sürüm için bir kez yenilendi ama hâlâ eski sürüm açıldıysa tekrar yenileme */
+  if (oturum.al(SURUM_DENENDI) === sitede) {
+    surumGoster('hata', 'Yeni sürüm yüklenemedi · Ctrl+Shift+R',
+      'Sitede ' + surumYaz(sitede) + ' sürümü var ama sayfa yenilendiğinde eski sürüm (' + surumYaz(sayfaSurumu()) +
+      ') açıldı; tarayıcı önbelleği inatçı. Ctrl+Shift+R ile yenileyin ya da buraya tıklayın.');
+    return;
+  }
+  if (mesgul()) {
+    surumBekletGoster();
+    if (!surumBekleZamani) surumBekleZamani = setInterval(surumBekleyeniDene, 5000);
+    return;
+  }
+  surumYukle(sitede);
+}
 async function surumDenetle(zorla) {
   const bu = sayfaSurumu(), el = document.getElementById('ub-surum');
   if (!bu || !el) return;
-  if (el.dataset.durum === 'onay') return;               /* kullanıcı "Yenile"yi onaylamak üzere */
+  const d0 = el.dataset.durum;
+  if (d0 === 'onay' || d0 === 'yukleniyor') return;      /* kullanıcı onaylamak üzere ya da sayfa yenileniyor */
   if (!zorla && Date.now() - surumSon < 60000) return;   /* sekmeye her dönüşte değil, en çok dakikada bir */
   surumSon = Date.now();
+  if (d0 !== 'bekliyor' && d0 !== 'yuklendi')
+    surumGoster('denetleniyor', 'Güncelleme denetleniyor…', 'Sitedeki sürümle karşılaştırılıyor…');
   let sitede = '';
   try {
     const r = await fetch(location.pathname + '?surum=' + Date.now(),
       { cache: 'no-store', headers: { Range: 'bytes=0-4095' } });
     if (r.ok) { const m = SURUM_RE.exec(await r.text()); if (m) sitede = m[1].trim(); }
   } catch (e) { /* bağlantı yok: aşağıda "denetlenemedi" yazılır */ }
-  if (el.dataset.durum === 'onay') return;
-  surumSitede = sitede;
-  const saat = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const d1 = el.dataset.durum;
+  if (d1 === 'onay' || d1 === 'yukleniyor') return;
   if (!sitede) {
+    if (d1 === 'bekliyor' || d1 === 'yuklendi') return;
     surumGoster('bilinmiyor', 'Sürüm ' + surumYaz(bu),
       'Açık sayfanın sürümü: ' + surumYaz(bu) + '. Sitedeki sürüm denetlenemedi (bağlantı yok ya da dosya okunamadı). Tıklayınca yeniden denenir.');
   } else if (sitede > bu) {
-    surumGoster('yeni', 'Yeni sürüm var · Yenile',
-      'Sitede daha yeni sürüm var: ' + surumYaz(sitede) + '. Açık sayfa: ' + surumYaz(bu) + '. Tıklayınca sayfa yeni sürümle açılır; yarım kalan işiniz varsa önce bitirin.');
+    surumYeniBulundu(sitede);
   } else {
-    surumGoster('guncel', 'Güncel · ' + surumYaz(bu),
-      'Açık sayfa sitedeki en son sürüm: ' + surumYaz(bu) + '. Son denetim ' + saat + '. Tıklayınca yeniden denetlenir.');
+    oturum.sil(SURUM_DENENDI);
+    clearInterval(surumBekleZamani); surumBekleZamani = null;
+    if (d1 !== 'yuklendi') surumGuncelGoster(bu);
   }
 }
 function surumTikla() {
   const el = document.getElementById('ub-surum');
   if (!el) return;
   const d = el.dataset.durum;
-  if (d === 'onay') {                                     /* ikinci tıklama: yeni sürümle aç */
+  if (d === 'onay') {                                     /* ikinci tıklama: yarım işe rağmen yükle */
     clearTimeout(surumOnayZamani);
-    location.replace(location.pathname + '?yeni=' + Date.now() + location.hash);
+    surumYukle(surumSitede);
     return;
   }
-  if (d === 'yeni') {                                     /* ilk tıklama: sor */
-    surumGoster('onay', 'Sayfa yenilensin mi? Tekrar tıklayın',
-      'Yarım kalan işiniz (form, tablo) silinir. Yenilemek için bir kez daha tıklayın; vazgeçmek için bekleyin.');
-    surumOnayZamani = setTimeout(() => {
-      surumGoster('yeni', 'Yeni sürüm var · Yenile',
-        'Sitede daha yeni sürüm var: ' + surumYaz(surumSitede) + '. Açık sayfa: ' + surumYaz(sayfaSurumu()) + '. Tıklayınca sayfa yeni sürümle açılır; yarım kalan işiniz varsa önce bitirin.');
-    }, 5000);
+  if (d === 'bekliyor') {                                 /* ilk tıklama: sor */
+    surumGoster('onay', 'Yarım iş silinir · yüklemek için tekrar tıklayın',
+      'Yarım kalan işiniz (form, tablo) silinir. Yeni sürümü hemen yüklemek için bir kez daha tıklayın; vazgeçmek için bekleyin.');
+    surumOnayZamani = setTimeout(() => { if (el.dataset.durum === 'onay') surumBekletGoster(); }, 5000);
     return;
   }
+  if (d === 'hata') { oturum.sil(SURUM_DENENDI); surumYukle(surumSitede || sayfaSurumu()); return; }
+  if (d === 'yukleniyor') return;
   surumDenetle(true);
 }
 function surumBaslat() {
   const el = document.getElementById('ub-surum');
   if (!el) return;
-  surumGoster('denetleniyor', 'Sürüm ' + surumYaz(sayfaSurumu()), 'Sitedeki sürümle karşılaştırılıyor…');
   el.onclick = surumTikla;
+  /* yeni sürüm yüklenerek açıldıysa söyle */
+  const bu = sayfaSurumu(), beklenen = oturum.al(SURUM_YUKLENDI);
+  oturum.sil(SURUM_YUKLENDI);
+  if (beklenen && bu >= beklenen) {
+    oturum.sil(SURUM_DENENDI);
+    surumGoster('yuklendi', 'Güncel sürüm yüklendi · ' + surumYaz(bu), 'Sayfa sitedeki en son sürümle açıldı: ' + surumYaz(bu) + '.');
+    surumYuklendiZamani = setTimeout(() => { if (el.dataset.durum === 'yuklendi') surumGuncelGoster(bu); }, 6000);
+  } else {
+    surumGoster('denetleniyor', 'Güncelleme denetleniyor…', 'Sitedeki sürümle karşılaştırılıyor…');
+  }
   surumDenetle(true);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') surumDenetle(false); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { surumDenetle(false); surumBekleyeniDene(); } });
   setInterval(() => { if (!document.hidden) surumDenetle(true); }, 15 * 60 * 1000);
 }
-/* "Yenile" ile açıldıysa adres çubuğundaki ?yeni=… temizlenir */
+/* Yeni sürümle açıldıysa adres çubuğundaki ?yeni=… temizlenir */
 if (/[?&]yeni=\d+/.test(location.search)) {
   try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
 }

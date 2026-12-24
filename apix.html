@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-18 13:47">
+<meta name="uatr-surum" content="2026-12-24 15:34">
 <!-- Açılış yükleyicisi kaldırıldı: site adresten açılıyor, güncelleme sayfa yenilemekle oluyor. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
@@ -1403,7 +1403,7 @@ var GP = (function () {
   }
 
   /* ---------------- ucus bacagi ---------------- */
-  var STOP4 = {}; 'FROM DATE CREW NAME TIME FULL PAGE INTL SAME THIS WITH THAT WILL HAVE BEEN FORM CODE TYPE MTOW LEGS NONE EACH MOST BACK WORK ONLY PLAN TAIL BASE DUTY NULL TRUE LAST INFO PASS'.split(' ').forEach(function (w) { STOP4[w] = 1; });
+  var STOP4 = {}; 'FROM DATE CREW NAME TIME FULL PAGE INTL SAME THIS WITH THAT WILL HAVE BEEN FORM CODE TYPE MTOW LEGS NONE EACH MOST BACK WORK ONLY PLAN TAIL BASE DUTY NULL TRUE LAST INFO PASS ICAO IATA'.split(' ').forEach(function (w) { STOP4[w] = 1; });
   function pickIcao(seg) {
     var p = /\(([A-Z]{4})\)/.exec(seg); if (p && !STOP4[p[1]]) return p[1];
     var re = /(?<![A-Za-z0-9])([A-Z]{4})(?![A-Za-z0-9])/g, m;
@@ -1444,6 +1444,8 @@ var GP = (function () {
     /* yazi tanima tireyi uzun tire ya da cift tire okuyabiliyor ("PASS—-NBR"): tum tire bicimleri tek "-" */
     s = s.replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-').replace(/\s*-[\s-]*/g, '-');
     if (!s || s.length > 42 || /\d{3}/.test(s)) return null;
+    /* rol sozcuguyle baslayan ad sutunu (WFS beyannamesi: "CREWMEMBER SURNAME / FAMILY NAME", "PASSENGER FIRST / MIDDLE NAME (S)") */
+    s = s.replace(/^(crew ?members?|crew|passengers?|pax)\s+(?=(sur|last|family|first|given|fore|middle)\b|(sur|last|family|first|given|fore|middle)name)/, '');
     if (/^additional /.test(s)) return 'skip';
     if (/^crew ?\/ ?pax ?type$/.test(s)) return 'duty';
     if (/^arr ?dep$/.test(s)) return 'arrdep';
@@ -1454,8 +1456,9 @@ var GP = (function () {
     if (/issu|\biss\b/.test(s)) return /countr/.test(s) ? 'issueCountry' : (/place|auth/.test(s) ? 'issuePlace' : 'issue');
     if (/passport ?\/ ?licen/.test(s)) return 'docLic';
     if (/licen[cs]e/.test(s)) return 'license';
-    if (/^(last ?name|surname|family ?name)$/.test(s)) return 'last';
-    if (/^(first ?names?|given ?names?|forenames?)$/.test(s)) return 'first';
+    if (/^(last ?name|surname|family ?name)(\s*\/\s*(last ?name|surname|family ?name))?$/.test(s)) return 'last';
+    if (/^(first ?names?|given ?names?|forenames?)(\s*\(s\))?(\s*[\/,&]\s*(middle|second) ?names?(\s*\(s\))?)?$/.test(s)) return 'first';
+    if (/^(first|given)\s*[\/,&]\s*(middle|second) ?names?(\s*\(s\))?$/.test(s)) return 'first';                 /* "FIRST / MIDDLE NAME (S)": yalniz verilen adlar */
     if (/^middle ?names?$/.test(s)) return 'middle';
     if (/^#?\s*(no\s+)?((last|sur|family) ?(name)?|first ?(name)?)\s*[,\/]\s*(first|given|last|sur|middle)/.test(s)) return 'name';   /* "# LAST, FIRST, MIDDLE NAME" */
     if (/^(gender|sex|m\/f)$/.test(s)) return 'gender';
@@ -1489,6 +1492,38 @@ var GP = (function () {
     if (n < 3 || !(seen.name || seen.last || seen.first) || !(seen.dob || seen.docNo || seen.docNoExp || seen.nat || seen.expiry)) return null;
     return { cols: cols, y: line.y };
   }
+  /* Basligi iki uc satira bolunmus tablolar (WFS beyannamesi): "CREWMEMBER" / "SURNAME / FAMILY NAME", "PLACE OF" / "BIRTH".
+     Yalniz baslik sozcuklerinden olusan, birbirine yakin ve tarih icermeyen satirlarin hucreleri ust uste gelenler
+     birlestirilerek tek baslik satiri kurulur. Tek satirda baslik bulunursa hicbir sey degismez. */
+  var HDR_PIECE = /^(crew ?members?|crew|passengers?|pax|place of|date of|birth|names?(\s*\(s\))?|numbers?|no\.?|nbr|expiry|exp\.?|issue|of)$/i;
+  function hdrPiece(t) { return !!headerField(t) || HDR_PIECE.test(String(t || '').trim()); }
+  function stackCells(group) {
+    var cols = [];
+    group.forEach(function (ln) { ln.cells.forEach(function (c) {
+      var hit = null;
+      cols.forEach(function (k) { if (!hit && c.x0 < k.x1 - 1 && c.x1 > k.x0 + 1) hit = k; });
+      if (hit) { hit.t += ' ' + c.t; hit.x0 = Math.min(hit.x0, c.x0); hit.x1 = Math.max(hit.x1, c.x1); }
+      else cols.push({ x0: c.x0, x1: c.x1, t: c.t });
+    }); });
+    cols.forEach(function (c) { c.cx = (c.x0 + c.x1) / 2; });
+    return cols.sort(function (a, b) { return a.x0 - b.x0; });
+  }
+  function headerAt(lines, i, h) {
+    var ln = lines[i], hd = detectHeader(ln);
+    if (hd) return { hdr: hd, n: 1 };
+    if (!ln.cells.length || findDates(ln.text).length || !ln.cells.every(function (c) { return hdrPiece(c.t); })) return null;
+    /* en cok satiri kapsayan baslik alinir: "CREWMEMBER" tek basina da ad sutunu sayilir, asil ad sutunlari alt satirda */
+    var grp = [ln], best = null;
+    for (var k = i + 1; k < lines.length && k <= i + 2; k++) {
+      var nb = lines[k];
+      if (Math.abs(grp[grp.length - 1].y - nb.y) > 1.2 * h || findDates(nb.text).length || !nb.cells.every(function (c) { return hdrPiece(c.t); })) break;
+      grp.push(nb);
+      var cells = stackCells(grp);
+      hd = detectHeader({ cells: cells, y: nb.y, text: cells.map(function (c) { return c.t; }).join('  ') });
+      if (hd) best = { hdr: hd, n: grp.length };
+    }
+    return best;
+  }
   function colOf(hdr, c) {
     var best = null, bs = 1e9;
     hdr.cols.forEach(function (h) { var s = Math.min(Math.abs(c.x0 - h.x0), Math.abs(c.cx - h.cx), Math.abs(c.x1 - h.x1)); if (s < bs) { bs = s; best = h; } });
@@ -1499,7 +1534,7 @@ var GP = (function () {
     if (s.length > 60 || findDates(s).length) return null;
     /* "Crew on arrival", "PAX on departure (7)", "Crew on arrival & departure" */
     var m = /\bon\s+(arrival|depar\w*)(?:\s*(?:&|and|ve|\+|[^\w\s()]{1,3})\s*(arrival|depar\w*))?/i.exec(s);
-    if (/^(flight |cockpit |cabin )?crew\b/i.test(s)) o.role = 'crew';
+    if (/^(flight |cockpit |cabin )?crew(?:members?)?\b/i.test(s)) o.role = 'crew';
     else if (/^(pax|passengers?)\b/i.test(s)) o.role = 'pax';
     else if (/^patients?\b/i.test(s)) { o.role = 'pax'; o.patient = true; }          /* ambulans ucusu: hasta */
     else if (!m) return null;                      /* rol sozcugu okunamamis ama yon belli olan baslik da kabul edilir */
@@ -1902,8 +1937,9 @@ var GP = (function () {
     pages.forEach(function (lines) {
       var rows = [], frags = [], h = lines.h || 10;
       ctx.cw = lines.cw || 5;
-      if (lines.some(function (ln) { return !!detectHeader(ln); })) ctx.header = null;      /* sayfanin kendi basligi var */
+      if (lines.some(function (ln, i) { return !!headerAt(lines, i, h); })) ctx.header = null;      /* sayfanin kendi basligi var */
       lines.forEach(function (ln, i) {
+        if (ln._hdrPart) return;                    /* cok satirli basligin alt satiri: baslikla birlikte okundu */
         var text = ln.text, m;
         var leg = findLeg(text, ctx);
         if (leg) { leg.date = ctx.pageDate || ''; ctx.leg = leg; ctx.legsSeen.push(leg); }
@@ -1938,10 +1974,11 @@ var GP = (function () {
           if (any) return;
           if (!/^\s*\d{1,2}(\s+\d{1,2})*\s*$/.test(text)) ctx.inLegTable = false;
         }
-        var hdr = detectHeader(ln);
+        var hat = headerAt(lines, i, h), hdr = hat && hat.hdr;
+        if (hat && hat.n > 1) for (var hk = 1; hk < hat.n; hk++) lines[i + hk]._hdrPart = true;
         if (hdr) {
           /* cok satirli basliklar: komsu satirlardaki ek baslik hucreleri */
-          [lines[i - 1], lines[i + 1]].forEach(function (nb) {
+          (hat.n > 1 ? [] : [lines[i - 1], lines[i + 1]]).forEach(function (nb) {
             if (!nb || Math.abs(nb.y - ln.y) > 2.6 * h || findDates(nb.text).length) return;
             nb.cells.forEach(function (c) {
               var f = headerField(c.t);
@@ -1950,7 +1987,7 @@ var GP = (function () {
           });
           ctx.header = hdr;
           hdr.ambiguous = hdr.cols.some(function (c) { return /^(docNo|docNoExp)$/.test(c.f) && /\bids?\b/i.test(c.t.replace(/'/g, '')); });
-          var nmc = hdr.cols.filter(function (c) { return c.f === 'name'; })[0];
+          var nmc = hdr.cols.filter(function (c) { return c.f === 'name'; })[0] || hdr.cols.filter(function (c) { return (c.f === 'last' || c.f === 'first') && /^(crew|pass|pax)/i.test(c.t.trim()); })[0];
           if (nmc) { if (/^crew/i.test(nmc.t.trim()) && !/passenger/i.test(nmc.t)) { ctx.role = 'crew'; } else if (/^(pass|pax)/i.test(nmc.t.trim())) { ctx.role = 'pax'; } }
           return;
         }

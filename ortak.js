@@ -12,7 +12,8 @@
 import { initializeApp }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { initializeAuth, signInWithEmailAndPassword, onAuthStateChanged,
-         setPersistence, browserLocalPersistence, signOut,
+         setPersistence, browserLocalPersistence, signOut, updateCurrentUser,
+         indexedDBLocalPersistence, browserSessionPersistence,
          updatePassword, reauthenticateWithCredential, EmailAuthProvider }
   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { getFirestore, doc, getDoc }
@@ -39,6 +40,53 @@ const db   = getFirestore(app);
 
 // Giriş tarayıcıda kalıcı olsun — şifre her açılışta sorulmasın
 await setPersistence(auth, browserLocalPersistence);
+
+/* ─── OPS Manager oturumuyla şifresiz giriş ─────────────────
+   OPS Manager aynı sitede ve aynı Firebase projesinde, ama oturumunu 'OM'
+   adıyla ayrı tutar. Burada giriş yoksa o oturumun KOPYASI alınır:
+     - CoLet-ApiX'ten çıkmak OPS Manager'ı kapatmaz.
+     - Kopya OPS Manager'a bağlıdır: orada çıkış yapılmışsa ya da başka kullanıcı
+       girmişse, buradaki kopya da sonraki sayfa açılışında kapanır ya da değişir.
+     - Burada şifreyle girilmişse OPS Manager oturumuna hiç bakılmaz.
+     - "Çıkış"tan sonra aynı sekmede kendiliğinden yeniden girilmez.
+   OM oturumu okunamazsa hiçbir şey değişmez, giriş ekranı açılır.            */
+const OM_KOPYA  = 'uatr_om_oturumu';      /* localStorage: kopyalanan kullanıcının kimliği (uid) */
+const OM_ISTEME = 'uatr_cikis_yapildi';   /* sessionStorage: bu sekmede "Çıkış" denmiş */
+const omKopya = {
+  al()   { try { return localStorage.getItem(OM_KOPYA) || ''; } catch (e) { return ''; } },
+  yaz(v) { try { localStorage.setItem(OM_KOPYA, v); } catch (e) {} },
+  sil()  { try { localStorage.removeItem(OM_KOPYA); } catch (e) {} }
+};
+/* OM'nin açık oturumu; yoksa null, okunamadıysa undefined */
+async function omKullanicisi() {
+  try {
+    const omAuth = initializeAuth(initializeApp(window.FB_AYAR, 'OM'),
+      { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });  /* OM'dekiyle aynı sıra */
+    return await Promise.race([
+      omAuth.authStateReady().then(() => omAuth.currentUser),
+      new Promise(r => setTimeout(() => r(undefined), 6000))
+    ]);
+  } catch (e) { console.warn('[UATR] OPS Manager oturumu okunamadı:', e); return undefined; }
+}
+async function oturumuHazirla() {
+  await auth.authStateReady();
+  const ben = auth.currentUser, kopya = omKopya.al();
+  if (ben && ben.uid !== kopya) return;                          /* burada şifreyle girilmiş */
+  if (!ben && oturum.al(OM_ISTEME)) return;                      /* bu sekmede çıkış yapılmış */
+  const om = await omKullanicisi();
+  if (om === undefined) return;
+  try {
+    if (!om) { omKopya.sil(); if (ben) await signOut(auth); return; }
+    if (ben && ben.uid === om.uid) return;
+    await updateCurrentUser(auth, om);
+    omKopya.yaz(om.uid);
+  } catch (e) { console.warn('[UATR] OPS Manager oturumu alınamadı:', e); }
+}
+async function cikis() {
+  oturum.yaz(OM_ISTEME, '1');
+  omKopya.sil();
+  await signOut(auth);
+}
 
 /* ─── Üst menü ─────────────────────────────────────────── */
 const SAYFALAR = [
@@ -241,7 +289,7 @@ function ustMenuCiz(aktif, kullanici) {
   document.getElementById('ub-sifre').onclick = sifrePenceresi;
   surumBaslat();
   document.getElementById('ub-cikis').onclick = async () => {
-    await signOut(auth);
+    await cikis();
     location.href = 'index.html';
   };
 }
@@ -377,7 +425,9 @@ function sifrePenceresi() {
 
 /* ─── Giriş bekçisi ────────────────────────────────────────
    Sayfayı ancak giriş yapmış kullanıcıya açar.             */
-function girisBekle() {
+const oturumHazir = oturumuHazirla();
+async function girisBekle() {
+  await oturumHazir;
   return new Promise(res => {
     onAuthStateChanged(auth, u => res(u));
   });
@@ -497,8 +547,12 @@ function esc(s) {
 window.UATR = {
   auth, db, api, esc,
   sayfayiKoru, girisBekle, gizliAyarlar, apiAdresi, girisAnahtari, ustMenuCiz,
-  girisYap: (ad, sifre) => signInWithEmailAndPassword(auth, girisAdiniTamamla(ad), sifre),
-  cikisYap: () => signOut(auth),
+  girisYap: async (ad, sifre) => {
+    const s = await signInWithEmailAndPassword(auth, girisAdiniTamamla(ad), sifre);
+    omKopya.sil(); oturum.sil(OM_ISTEME);
+    return s;
+  },
+  cikisYap: cikis,
   SAYFALAR
 };
 window.dispatchEvent(new Event('uatr-hazir'));

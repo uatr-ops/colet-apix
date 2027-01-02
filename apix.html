@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Sürüm: her teslimde güncellenir. Üst menüdeki gösterge bunu sitedeki dosyanınkiyle karşılaştırır. -->
-<meta name="uatr-surum" content="2026-12-24 16:15">
+<meta name="uatr-surum" content="2027-01-02 14:21">
 <!-- Açılış yükleyicisi kaldırıldı: site adresten açılıyor, güncelleme sayfa yenilemekle oluyor. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- İçerik Güvenlik Politikası: sayfa yalnız kendi dosyalarını ve aşağıda adı geçen Google adreslerini kullanabilir.
@@ -1320,10 +1320,11 @@ var GP = (function () {
     var out = [], CW = 6;
     String(text || '').replace(/\u00a0/g, ' ').split(/\r?\n/).forEach(function (l, i) {
       if (/^\s*```\s*$/.test(l)) return;                           /* sohbetten kopyalanan kod bloku isaretleri */
-      var cs = [], re = /[^\t;]+?(?=\t|\s{2,}|\s\|\s|;|\s*$)/g, m, j = 0;
+      var cs = [], re = /[^\t;]+?(?=\t|\s{2,}|\s\|\s|;|\s*$)/g, m, j = 0, sekmeli = l.indexOf('\t') >= 0;
       while ((m = re.exec(l))) {
         var t = m[0].replace(/\s+/g, ' ').trim(), off = m.index + (m[0].length - m[0].replace(/^\s+/, '').length);
-        if (t && t !== '|') cs.push({ x0: off * CW, x1: (off + t.length) * CW, cx: (off + t.length / 2) * CW, t: t, j: j++ });
+        /* tc: hucrenin sekme sutunu (solundaki sekme sayisi). Bos hucreler atlandigi icin j kayar; tc kaymaz */
+        if (t && t !== '|') cs.push({ x0: off * CW, x1: (off + t.length) * CW, cx: (off + t.length / 2) * CW, t: t, j: j++, tc: sekmeli ? l.slice(0, m.index).split('\t').length - 1 : null });
         if (re.lastIndex === m.index) re.lastIndex++;
       }
       if (cs.length) out.push({ y: -i * 12, h: 10, cells: cs, text: cs.map(function (c) { return c.t; }).join('  ') });
@@ -1437,6 +1438,82 @@ var GP = (function () {
     if (text.length < 90 && (m = /(?<![A-Za-z0-9])([A-Z]{4})\s?(?:-|–|—|->|>)\s?([A-Z]{4})(?![A-Za-z0-9])/.exec(text)) && !STOP4[m[1]] && !STOP4[m[2]]) return { from: m[1], to: m[2] };
     return null;
   }
+  /* Yili yazilmamis gun-ay ("06 JAN 11:30Z", "09 JAN18:00LT"): yil bugune gore kestirilir. Iki aydan eski gorunen
+     tarih gelecek yila, on aydan ileri gorunen gecen yila sayilir (Aralik'ta gelen "06 JAN" istegi Ocak'taki ucustur). */
+  var GUN_AY = /(?<![\dA-Za-z])(\d{1,2})\s?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s?(\d{4}|\d{2})(?![\d:]))?(?![a-z])/gi;
+  function gunAyTarihleri(text, ctx) {
+    var out = [], m; GUN_AY.lastIndex = 0;
+    while ((m = GUN_AY.exec(text))) {
+      var gun = +m[1], ay = MONS[m[2].toLowerCase()], y;
+      if (!ay || gun < 1 || gun > 31) continue;
+      if (m[3]) y = m[3].length === 2 ? 2000 + (+m[3]) : +m[3];
+      else {
+        var t = String(ctx.today || '').split('-'); y = +t[0];
+        var fark = (Date.UTC(y, ay - 1, gun) - Date.UTC(y, +t[1] - 1, +t[2])) / 864e5;
+        if (fark < -60) y++; else if (fark > 300) y--;
+      }
+      out.push({ iso: ymd(y, ay, gun), index: m.index });
+    }
+    return out;
+  }
+  /* Ucus plani tablosu: "STD  From  To  STA  PAX  Handling" basligi, satirlar "Arrival  06 JAN 11:30Z  LEBL  LTBA  06 JAN 14:40Z"
+     (Affinity Aviation handling istegi). Hucreler cok satirli oldugundan tarih ve saat komsu satirlara dagilabilir; bacak,
+     yan yana duran iki meydan kodu hucresinden okunur. Tarih: ayni satirda kalkis kodundan onceki son tarih, yoksa
+     satirdaki ilk tarih, yoksa onceki bacaktan bu yana gecen satirlardaki ilk tarih. */
+  function ftBaslik(ln) {
+    return ln.cells.length >= 3 && ln.cells.some(function (c) { return /^from$/i.test(c.t.trim()); }) && ln.cells.some(function (c) { return /^to$/i.test(c.t.trim()); });
+  }
+  function ftBacak(lines, i, ctx) {
+    var fc = lines[i].cells, fi = -1, q;
+    for (q = 0; q + 1 < fc.length; q++) {
+      var a = fc[q].t.trim(), b = fc[q + 1].t.trim();
+      if (/^[A-Z]{4}$/.test(a) && /^[A-Z]{4}$/.test(b) && a !== b && !STOP4[a] && !STOP4[b]) { fi = q; break; }
+    }
+    if (fi < 0) return null;
+    var onc = [], son = [];
+    fc.forEach(function (c, k) { if (k < fi) gunAyTarihleri(c.t, ctx).forEach(function (d) { onc.push(d.iso); }); else if (k > fi + 1) gunAyTarihleri(c.t, ctx).forEach(function (d) { son.push(d.iso); }); });
+    var dt = onc.length ? onc[onc.length - 1] : (son.length ? son[0] : '');
+    for (q = ctx.ftTab.son + 1; !dt && q < i; q++) { var ds = gunAyTarihleri(lines[q].text, ctx); if (ds.length) dt = ds[0].iso; }
+    return { from: fc[fi].t.trim(), to: fc[fi + 1].t.trim(), date: dt };
+  }
+  /* Windows'u etkinlestirilmemis bilgisayarda ekranin sag altinda "Activate Windows / Go to Settings to activate Windows."
+     ("Windows'u Etkinlestir / Windows'u etkinlestirmek icin Ayarlar'a gidin.") yazisi durur; ekran goruntusune de girer ve
+     tablonun ustune binebilir. Yazi bulunursa bolgesindeki filigran sozcukleri atilir ("POL, to" -> "POL"; "to activate VN cl OS"
+     hucresi tumden). Bolgedeki satirlar isaretlenir: o satirlarin sag taraftaki hucreleri belgeyle karsilastirilmali. */
+  var FILIGRAN_ANKOR = /activate\s*windows|windows['’`]?\s*u\s*etkinle/i;
+  var FILIGRAN_SOZ = /^(activate|activat|activate\p{L}*|windows|window|go|to|settings?|windows['’`]?u|etkinle\p{L}*|i[cç]in|ayarlar['’`]?a|gidin)$/iu;
+  function filigranTemizle(pages) {
+    var bulundu = false;
+    pages.forEach(function (lines) {
+      var h = lines.h || 10, ank = [];
+      lines.forEach(function (ln) { ln.cells.forEach(function (c) { if (FILIGRAN_ANKOR.test(c.t)) ank.push({ c: c, y: ln.y }); }); });
+      ank.forEach(function (a) {
+        var w = a.c.x1 - a.c.x0, x0 = a.c.x0 - 0.15 * w, yUst = a.y + 1.6 * h, yAlt = a.y - 2.8 * h;
+        bulundu = true;
+        lines.forEach(function (ln) {
+          if (ln.y > yUst || ln.y < yAlt) return;
+          var dokundu = false;
+          /* Bolgeye uzanan hucrede filigran sozcugu varsa: hucre filigran sozcuguyle basliyorsa tamamen filigranin
+             icindedir (yazi ust uste binmis, geri kalani da bozuk: "to activate VN cl OS"), atilir; gercek degerle
+             basliyorsa ilk filigran sozcugune kadarki kisim kalir ("POL, to" -> "POL"). */
+          ln.cells = ln.cells.filter(function (c) {
+            if (c.x1 <= x0) return true;
+            var ws = c.t.split(/\s+/).filter(Boolean), ilk = -1;
+            ws.some(function (wd, k) { if (FILIGRAN_SOZ.test(wd.replace(/^[^\p{L}]+|[^\p{L}'’`]+$/gu, ''))) { ilk = k; return true; } return false; });
+            if (ilk < 0) return true;
+            dokundu = true;
+            c.t = ws.slice(0, ilk).join(' ').replace(/[\s.,;:]+$/, '').trim();
+            return !!c.t;
+          });
+          if (dokundu || ln.cells.length) ln._filigranX = ln._filigranX == null ? x0 : Math.min(ln._filigranX, x0);
+          ln.text = ln.cells.map(function (c) { return c.t; }).join('  ');
+        });
+      });
+      for (var k = lines.length - 1; k >= 0; k--) if (!lines[k].cells.length) lines.splice(k, 1);
+    });
+    return bulundu;
+  }
+  var FILIGRAN_ALAN = { name: ['first', 'middle', 'last'], first: ['first', 'middle'], docNoExp: ['docNo', 'expiry'], docLic: ['docNo', 'license'] };
   function legsFromName(name) {
     var s = String(name || '').replace(/_/g, ' '), re = /(?<![A-Za-z0-9])([A-Z]{4})-([A-Z]{4})(?![A-Za-z0-9])/g, m, out = [];
     while ((m = re.exec(s))) if (!STOP4[m[1]] && !STOP4[m[2]]) out.push({ from: m[1], to: m[2] });
@@ -1491,7 +1568,7 @@ var GP = (function () {
   function detectHeader(line) {
     var cols = [], seen = {}, cells = [];
     line.cells.forEach(function (c) { splitHeaderCell(c).forEach(function (x) { cells.push(x); }); });
-    cells.forEach(function (c) { var f = headerField(c.t); if (f) seen[f] = 1; cols.push({ f: f || 'skip', x0: c.x0, x1: c.x1, cx: c.cx, t: c.t, j: c.j }); });
+    cells.forEach(function (c) { var f = headerField(c.t); if (f) seen[f] = 1; cols.push({ f: f || 'skip', x0: c.x0, x1: c.x1, cx: c.cx, t: c.t, j: c.j, tc: c.tc }); });
     delete seen.skip;
     var n = Object.keys(seen).length;
     if (n < 3 || !(seen.name || seen.last || seen.first) || !(seen.dob || seen.docNo || seen.docNoExp || seen.nat || seen.expiry)) return null;
@@ -1634,7 +1711,24 @@ var GP = (function () {
       if (r0 === 'PAX') p.role = 'pax'; else if (r0 !== 'CREW') { p.role = 'crew'; p.duty = r0; } else p.role = 'crew';
     }
     var byIdx = cells.length === hdr.cols.length && hdr.cols.every(function (x) { return x.j != null; }) && cells.every(function (x) { return x.j != null; });
-    if (!byIdx) cells = spanSplit(cells, hdr);
+    /* yapistirilan sekmeli tablo, bazi hucreleri bos (kabin gorevlisinin lisansi yok): hucre sayisi basliktan az, karakter
+       konumlari da baslikla hizali degil. Her hucre basliktaki ayni sekme sutununa yazilir. */
+    var byTab = null;
+    if (!byIdx && cells.length && cells.length < hdr.cols.length && hdr.cols.every(function (x) { return x.tc != null; }) && cells.every(function (x) { return x.tc != null; })) {
+      var tcs = {}, esle = cells.map(function (c) { if (tcs[c.tc]) return null; tcs[c.tc] = 1; var hc = hdr.cols.filter(function (x) { return x.tc === c.tc; }); return hc.length === 1 ? hc[0] : null; });
+      /* sutun icerigiyle uyusmali: tarih sutununa tarih, belge no sutununa rakamli deger, ad ve uyruga tarihsiz metin.
+         Uymuyorsa (ornek: ad ile dogum tarihi ayni hucrede, sekmeler kaymis) eski konum eslemesine donulur. */
+      var uyar = function (c, hc) {
+        var t = c.t.trim(), f = hc.f;
+        if (/^(dob|expiry|issue)$/.test(f)) return findDates(t).length > 0;
+        if (/^(docNo|docNoExp|docLic)$/.test(f)) return /\d/.test(t);
+        if (/^(nat|gender|name|first|last|middle|duty)$/.test(f)) return !findDates(t).length && !/\d{3}/.test(t);
+        return true;
+      };
+      if (esle.every(Boolean) && cells.every(function (c, k) { return uyar(c, esle[k]); })) byTab = cells.map(function (c, k) { return Object.assign({}, c, { _col: esle[k] }); });
+    }
+    if (byTab) cells = byTab;
+    else if (!byIdx) cells = spanSplit(cells, hdr);
     var ADLIK = /^(name|last|first|middle)$/;
     function soldakiSutun(h) {               /* basliktaki bir sutunun hemen solundaki sutun */
       var en = null; hdr.cols.forEach(function (x) { if (x !== h && x.x0 < h.x0 && (!en || x.x0 > en.x0)) en = x; }); return en;
@@ -1979,6 +2073,11 @@ var GP = (function () {
           if (any) return;
           if (!/^\s*\d{1,2}(\s+\d{1,2})*\s*$/.test(text)) ctx.inLegTable = false;
         }
+        if (ftBaslik(ln)) { ctx.ftTab = { kalan: 16, son: i }; return; }
+        if (ctx.ftTab) {
+          if (--ctx.ftTab.kalan < 0 || /\b(crew|passengers?)\b/i.test(text)) ctx.ftTab = null;
+          else { var fl = ftBacak(lines, i, ctx); if (fl) { ctx.legsSeen.push(fl); if (!ctx.date && fl.date) ctx.date = fl.date; ctx.ftTab.son = i; return; } }
+        }
         var hat = headerAt(lines, i, h), hdr = hat && hat.hdr;
         if (hat && hat.n > 1) for (var hk = 1; hk < hat.n; hk++) lines[i + hk]._hdrPart = true;
         if (hdr) {
@@ -2012,6 +2111,12 @@ var GP = (function () {
           p._amb = ctx.header ? ctx.header.ambiguous : false; p._hdr = ctx.header; p._counter = ctx.counter;
           if (ctx.patient) p.note = (p.note ? p.note + ' ' : '') + 'Belgede hasta (PATIENT) olarak yazılı.';
           if (p._by && /^\s*c\s*$/i.test(p._by.gender || '')) p.note = (p.note ? p.note + ' ' : '') + 'Cinsiyet yerine "C" (çocuk) yazılı; cinsiyeti belgeden doğrulayın.';
+          if (ln._filigranX != null && ctx.header) {
+            var fgAlan = [];
+            ctx.header.cols.forEach(function (hc) { if (hc.x1 > ln._filigranX && hc.f !== 'skip') (FILIGRAN_ALAN[hc.f] || [hc.f]).forEach(function (f) { if (fgAlan.indexOf(f) < 0) fgAlan.push(f); }); });
+            fgAlan.forEach(function (f) { p.unc[f] = true; });
+            p.note = (p.note ? p.note + ' ' : '') + 'Ekran görüntüsünde bu satırın üstüne Windows\'un "Etkinleştir" yazısı biniyor; sağdaki hücreler eksik ya da yanlış okunmuş olabilir, belgeyle karşılaştırın.';
+          }
           rows.push({ y: ln.y, p: p });
           return;
         }
@@ -2193,6 +2298,7 @@ var GP = (function () {
     if (mdy > dmy) ctx.order = 'mdy';
     OCR_TOUCHED = {};
     NAME_LF = nameOrder(doc.pages);
+    if (doc.ocr) filigranTemizle(doc.pages);
     if (doc.ocr) doc.pages.forEach(function (pg) { pg.forEach(function (ln) { ln.cells.forEach(function (c) { c.t = ocrFix(c.t); }); ln.text = ln.cells.map(function (c) { return c.t; }).join('  '); }); });
     bornRows(doc.pages);
     var persons = [];
